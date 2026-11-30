@@ -27,6 +27,7 @@ node_modules/.package-lock.json: package.json package-lock.json .nvmrc .npmrc
 
 check: setup
 	$(NODE) npm run lint
+	$(NODE) node scripts/check-contract-coverage.js
 	$(NODE) npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
 	$(NODE) npm run build -- --configuration production
 
