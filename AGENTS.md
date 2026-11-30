@@ -9,7 +9,7 @@ All targets load nvm themselves (Node from `.nvmrc`, 16); `node` is not on PATH 
 - `make setup`: `npm ci` (needs the `.npmrc` with `legacy-peer-deps=true`, see `TECHNICAL_DEBT.md`).
 - `make check`: tslint (`ng lint`), contract coverage check, dependency rules (`npm run depcheck`, dependency-cruiser, `.dependency-cruiser.js`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
 - `make run`: `ng serve` on http://localhost:4200. `proxy.conf.json` (`src/`) sends `/api/vocabulary/*` to the srv at `127.0.0.1:5000` (path prefix stripped); start the srv first.
-- `make build`: Docker image `vocabulary_front_end`, `CONFIGURATION` defaults to `production`. `make publish` (CI only) tags and pushes it.
+- `make build`: Docker image `$(IMAGE)` (default `vocabulary_front_end`), `CONFIGURATION` defaults to `production`; `make build CONFIGURATION= IMAGE=vocabulary_front_end:local` builds the default configuration (with the guest-login button), which is what `vocabulary-config`'s stack uses. `make publish` (CI only) tags and pushes it.
 - `make update_version`: writes the gitignored `src/version.ts`. The npm scripts `start`, `build`, `test` and `lint` do it automatically (`scripts/update-version.js`), so plain `ng` runs via npm work.
 
 `.dependency-cruiser.js` mirrors the "Dependency rules" table of `ARCHITECTURE.md` 1:1 and changes only together with it. The table is an allow-list (dependency-cruiser `allowed` rules, severity error): an import of anything the table does not list for a component fails `make check`. Spec files (`*.spec.ts`) and `src/test.ts` are not checked.

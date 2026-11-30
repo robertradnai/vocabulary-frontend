@@ -11,7 +11,8 @@ COPY . .
 
 ARG CONFIGURATION=production
 # npm run build also generates src/version.ts
-RUN npm run build -- --configuration $CONFIGURATION
+# An empty CONFIGURATION builds the default configuration (environment.ts)
+RUN npm run build -- ${CONFIGURATION:+--configuration $CONFIGURATION}
 
 # Stage 2
 FROM nginx:1.21-alpine
