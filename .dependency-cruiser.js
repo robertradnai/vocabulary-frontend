@@ -1,78 +1,122 @@
 /*
  * Dependency rules of the front end (dependency-cruiser), run by `make check`.
  *
- * This file mirrors the "Dependency rules" table of ARCHITECTURE.md (the
- * "must not use" column) and changes only together with that table.
- * Only application code is checked: spec files (*.spec.ts, including
- * *.contract.spec.ts) are excluded because tests import neighbours' mocks.
+ * This file mirrors the "Dependency rules" table of ARCHITECTURE.md 1:1 and
+ * changes only together with that table. The table is an allow-list: every
+ * dependency of application code must match one of the `allowed` rules below
+ * (one per component row); anything else is an error. Component rows with
+ * nothing allowed (environments) have no rule, so any import from them fails.
+ * legacy is listed in no row's "Allowed internal", so nothing may use it.
+ *
+ * Not covered, as the table says: spec files (*.spec.ts, including
+ * *.contract.spec.ts). Also excluded: src/test.ts, the Karma bootstrap that
+ * loads the specs (test infrastructure, imports zone.js/testing).
  *
  * Components -> files:
- *   api-client        quiz-service.service.ts, models.ts
- *   auth              auth.service.ts, auth.guard.service.ts, http-interceptors/
- *   shell             app.component.*, app-routing.module.ts, app.module.ts
- *   word-list-choice  word-list-choice/
- *   quiz              quiz/
- *   legacy            feedback/, about/
+ *   api-client        src/app/quiz-service.service.ts, src/app/models.ts
+ *   auth              src/app/auth.service.ts, src/app/auth.guard.service.ts,
+ *                     src/app/http-interceptors/
+ *   shell             src/app/app.component.*, src/app/app-routing.module.ts,
+ *                     src/app/app.module.ts, src/main.ts, src/polyfills.ts,
+ *                     src/version.ts
+ *   word-list-choice  src/app/word-list-choice/
+ *   quiz              src/app/quiz/
+ *   legacy            src/app/feedback/, src/app/about/
+ *   environments      src/environments/*.ts
+ *   (src/user.ts is unused, belongs to no component and has no imports.)
  *
- * "HttpClient directly" = importing '@angular/common/http'. dependency-cruiser
- * sees imports per module, not per imported name, so the shell rule covers
- * app.component.ts and app-routing.module.ts; app.module.ts is exempt because
- * it registers HttpClientModule (wiring). See TECHNICAL_DEBT.md.
+ * Technical notes, no allowances beyond the table are needed:
+ * - Imports of other packages' internals resolve to node_modules/<pkg>/...;
+ *   a package is allowed by its path prefix (e.g. '@angular/core' is
+ *   node_modules/@angular/core/). Prefixes end in '/' so that e.g.
+ *   '@angular/common/http' does not also allow '@angular/common'.
+ * - tsPreCompilationDeps is on, so type-only imports count like any other.
+ * - A component's own files may import each other (intra-component imports
+ *   are not listed in the table, they are implied by "a component").
  */
-const SRC = '^src/app/';
-const API_CLIENT = SRC + '(quiz-service\\.service|models)\\.ts$';
-const AUTH = SRC + '(auth\\.service|auth\\.guard\\.service)\\.ts$|' + SRC + 'http-interceptors/';
-const SHELL = SRC + '(app\\.component\\.[^/]*|app-routing\\.module\\.ts|app\\.module\\.ts)$';
-const WORD_LIST_CHOICE = SRC + 'word-list-choice/';
-const QUIZ = SRC + 'quiz/';
-const LEGACY = SRC + '(feedback|about)/';
-const HTTP = '^node_modules/@angular/common/http([./]|$)';
+const pkg = (name) => '^node_modules/' + name + '/';
 
-const forbid = (name, from, to, comment) => ({
-  name,
-  comment,
-  severity: 'error',
+// File sets of the components.
+const API_CLIENT = '^src/app/(quiz-service\\.service|models)\\.ts$';
+const AUTH = '^src/app/(auth\\.service|auth\\.guard\\.service)\\.ts$|^src/app/http-interceptors/';
+const SHELL =
+  '^src/app/(app\\.component\\.[^/]*|app-routing\\.module\\.ts|app\\.module\\.ts)$|^src/(main|polyfills|version)\\.ts$';
+const WORD_LIST_CHOICE = '^src/app/word-list-choice/';
+const QUIZ = '^src/app/quiz/';
+const LEGACY = '^src/app/(feedback|about)/';
+const ENVIRONMENTS = '^src/environments/[^/]*\\.ts$';
+
+// Packages.
+const CORE = pkg('@angular/core');
+const ROUTER = pkg('@angular/router');
+const FORMS = pkg('@angular/forms');
+// '@angular/common/http' resolves to node_modules/@angular/common/http.d.ts.
+const HTTP = '^node_modules/@angular/common/http([./]|$)';
+const RXJS = pkg('rxjs');
+const OAUTH = pkg('angular-oauth2-oidc');
+
+// Joins path regexes into one alternative.
+const any = (...paths) => paths.join('|');
+
+// `comment` names the component row (allowed rules have no `name` in this version).
+const allow = (name, from, internal, external) => ({
+  comment: name,
   from: { path: from },
-  to: { path: to },
+  to: { path: any(from, ...internal, ...external) },
 });
 
 module.exports = {
-  forbidden: [
-    forbid('api-client-not-to-auth', API_CLIENT, AUTH, 'api-client must not use auth'),
-    forbid('api-client-not-to-shell', API_CLIENT, SHELL, 'api-client must not use shell'),
-    forbid('api-client-not-to-word-list-choice', API_CLIENT, WORD_LIST_CHOICE, 'api-client must not use word-list-choice'),
-    forbid('api-client-not-to-quiz', API_CLIENT, QUIZ, 'api-client must not use quiz'),
+  allowedSeverity: 'error',
+  allowed: [
+    allow('api-client', API_CLIENT, [], [CORE, HTTP, RXJS]),
 
-    forbid('auth-not-to-api-client', AUTH, API_CLIENT, 'auth must not use api-client'),
-    forbid('auth-not-to-word-list-choice', AUTH, WORD_LIST_CHOICE, 'auth must not use word-list-choice'),
-    forbid('auth-not-to-quiz', AUTH, QUIZ, 'auth must not use quiz'),
-
-    // app.module.ts is exempt: it registers HttpClientModule (wiring).
-    forbid(
-      'shell-not-to-http-client',
-      SRC + '(app\\.component\\.[^/]*|app-routing\\.module\\.ts)$',
-      HTTP,
-      'shell must not use HttpClient directly (app.module.ts may register HttpClientModule)'
-    ),
-
-    forbid('word-list-choice-not-to-http-client', WORD_LIST_CHOICE, HTTP, 'word-list-choice must not use HttpClient directly'),
-    forbid('word-list-choice-not-to-quiz', WORD_LIST_CHOICE, QUIZ, 'word-list-choice must not use quiz'),
-
-    forbid('quiz-not-to-http-client', QUIZ, HTTP, 'quiz must not use HttpClient directly'),
-    forbid('quiz-not-to-auth', QUIZ, AUTH, 'quiz must not use auth'),
-    forbid('quiz-not-to-word-list-choice', QUIZ, WORD_LIST_CHOICE, 'quiz must not use word-list-choice'),
-
+    // auth: '@angular/common/http' for interceptor registration only.
     {
-      name: 'all-not-to-legacy',
-      comment: 'Nothing outside legacy may use feedback/ or about/.',
-      severity: 'error',
-      from: { path: '^src/', pathNot: [LEGACY] },
-      to: { path: LEGACY },
+      comment: 'auth',
+      from: { path: AUTH },
+      to: { path: any(AUTH, ENVIRONMENTS, CORE, ROUTER, OAUTH, RXJS) },
     },
+    {
+      comment: 'auth-http-interceptors',
+      from: { path: '^src/app/http-interceptors/' },
+      to: { path: HTTP },
+    },
+
+    // shell: '@angular/common/http' in app.module.ts only.
+    {
+      comment: 'shell',
+      from: { path: SHELL },
+      to: {
+        path: any(
+          SHELL,
+          AUTH,
+          WORD_LIST_CHOICE,
+          QUIZ,
+          ENVIRONMENTS,
+          CORE,
+          ROUTER,
+          FORMS,
+          pkg('@angular/platform-browser'),
+          pkg('@angular/platform-browser-dynamic'),
+          OAUTH,
+          pkg('zone.js')
+        ),
+      },
+    },
+    {
+      comment: 'shell-app-module-http',
+      from: { path: '^src/app/app\\.module\\.ts$' },
+      to: { path: HTTP },
+    },
+
+    allow('word-list-choice', WORD_LIST_CHOICE, [API_CLIENT, AUTH], [CORE, ROUTER]),
+    allow('quiz', QUIZ, [API_CLIENT], [CORE, ROUTER]),
+    allow('legacy', LEGACY, [API_CLIENT], [CORE, FORMS]),
+    // environments: nothing allowed, hence no rule.
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '\\.spec\\.ts$' },
+    exclude: { path: '\\.spec\\.ts$|^src/test\\.ts$' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.app.json' },
     moduleSystems: ['es6', 'cjs'],

@@ -1,9 +1,6 @@
-import { Injectable, OnInit } from '@angular/core';
+import { Injectable } from '@angular/core';
 
-import {HttpClient} from '@angular/common/http';
-import {BehaviorSubject, Observable, Subject, throwError } from 'rxjs';
-import { tap, shareReplay } from 'rxjs/operators';
-import * as moment from 'moment';
+import { BehaviorSubject } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 

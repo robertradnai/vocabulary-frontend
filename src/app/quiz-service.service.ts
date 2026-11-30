@@ -1,8 +1,5 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Content } from '@angular/compiler/src/render3/r3_ast';
 import { Injectable } from '@angular/core';
-import { FormGroup } from '@angular/forms';
-import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { PickQuestionsResponse, SharedListsResponse, UserListsResponse } from './models';
@@ -15,7 +12,7 @@ export class QuizService {
   pickedWordCollection: string;
   pickedWordList: string;
 
-  constructor(private http: HttpClient, private router: Router) { }
+  constructor(private http: HttpClient) { }
 
   // Webpage access functions
   getAvailableWordLists(): Observable<SharedListsResponse[]> {

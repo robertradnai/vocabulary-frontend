@@ -12,7 +12,7 @@ All targets load nvm themselves (Node from `.nvmrc`, 16); `node` is not on PATH 
 - `make build`: Docker image `vocabulary_front_end`, `CONFIGURATION` defaults to `production`. `make publish` (CI only) tags and pushes it.
 - `make update_version`: writes the gitignored `src/version.ts`. The npm scripts `start`, `build`, `test` and `lint` do it automatically (`scripts/update-version.js`), so plain `ng` runs via npm work.
 
-`.dependency-cruiser.js` mirrors the "Dependency rules" table of `ARCHITECTURE.md` (the "must not use" column; spec files excluded) and changes only together with it.
+`.dependency-cruiser.js` mirrors the "Dependency rules" table of `ARCHITECTURE.md` 1:1 and changes only together with it. The table is an allow-list (dependency-cruiser `allowed` rules, severity error): an import of anything the table does not list for a component fails `make check`. Spec files (`*.spec.ts`) and `src/test.ts` are not checked.
 
 Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromium-browser, google-chrome, `/snap/bin/chromium` found by the Makefile. Snap Chromium needs `--no-sandbox` (custom launcher in `karma.conf.js`).
 
