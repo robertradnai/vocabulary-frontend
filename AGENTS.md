@@ -1,0 +1,35 @@
+# Agent instructions: vocabulary-frontend
+
+Angular 10 single-page app (served by nginx in production) for the vocabulary quiz. Read the workspace rules in `../AGENTS.md` first. Working branch: `develop`. Known shortcuts: `TECHNICAL_DEBT.md`. There is no `ARCHITECTURE.md` yet.
+
+## Commands
+
+All targets load nvm themselves (Node from `.nvmrc`, 16); `node` is not on PATH in non-interactive shells.
+
+- `make setup`: `npm ci` (needs the `.npmrc` with `legacy-peer-deps=true`, see `TECHNICAL_DEBT.md`).
+- `make check`: tslint (`ng lint`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
+- `make run`: `ng serve` on http://localhost:4200. `proxy.conf.json` (`src/`) sends `/api/vocabulary/*` to the srv at `127.0.0.1:5000` (path prefix stripped); start the srv first.
+- `make build`: Docker image `vocabulary_front_end`, `CONFIGURATION` defaults to `production`. `make publish` (CI only) tags and pushes it.
+- `make update_version`: writes the gitignored `src/version.ts`. The npm scripts `start`, `build`, `test` and `lint` do it automatically (`scripts/update-version.js`), so plain `ng` runs via npm work.
+
+Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromium-browser, google-chrome, `/snap/bin/chromium` found by the Makefile. Snap Chromium needs `--no-sandbox` (custom launcher in `karma.conf.js`).
+
+## Layout (`src/app/`)
+
+- `quiz-service.service.ts` + `models.ts`: `QuizService`, the only client of the srv API (`/api/vocabulary/...`); also keeps the chosen word list in local storage.
+- `auth.service.ts` (`AuthService`, OAuth/OIDC login against Cognito via angular-oauth2-oidc, exposes `user$`), `auth.guard.service.ts` (`AuthGuard`), `http-interceptors/` (adds the access token).
+- `word-list-choice/`: `WordListChoiceComponent`, lists shared and user word lists (route `''`).
+- `quiz/`: `QuizComponent`, runs a quiz round (route `quiz`); without a chosen word list it navigates to `''`.
+- `feedback/`, `about/`: legacy `FeedbackComponent` and `AboutComponent`; no contract, no new users.
+- `environments/`: `environment.ts` (default), `environment.develop.ts`, `environment.prod.ts` (OAuth settings, build type).
+
+## Conventions
+
+- Angular style guide; components talk to the srv only through `QuizService`.
+- tslint must pass (`make check`); don't disable rules.
+- Unit tests next to the code (`*.spec.ts`), dependencies mocked. Contract tests will live in `src/**/*.contract.spec.ts`; they are protected, do not edit.
+
+## Known leftovers (later steps)
+
+- Guest login code (`postRegisterGuest`, `setStoredGuestJwt`, `ensureRegistration`) is dead and will be removed.
+- `httpscertificate/nginx-selfsigned.key` is a committed private key.

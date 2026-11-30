@@ -3,14 +3,15 @@ FROM node:16.13-alpine as node
 
 WORKDIR /usr/src/app
 
-COPY package*.json ./
+COPY package*.json .npmrc ./
 
-RUN npm install
+RUN npm ci
 
 COPY . .
 
-ARG CONFIGURATION=
-RUN npm run-script ng build -- --configuration $CONFIGURATION
+ARG CONFIGURATION=production
+# npm run build also generates src/version.ts
+RUN npm run build -- --configuration $CONFIGURATION
 
 # Stage 2
 FROM nginx:1.21-alpine
