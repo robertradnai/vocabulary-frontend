@@ -31,6 +31,10 @@ export class QuizService {
     return this.http.post<any>('/api/vocabulary/auth/register-guest', null, {});
   }
 
+  registerGuest(): Observable<string> {
+    throw new Error('not implemented');
+  }
+
   postCloneWordList(availableWordListId: number): Observable<any> {
     const params = new HttpParams()
       .set('availableWordListId', availableWordListId.toString());

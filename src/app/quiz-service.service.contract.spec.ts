@@ -93,4 +93,15 @@ describe('api-client contract', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(other));
     expect(service.getChosenWordList()).toEqual(other);
   });
+
+  it('FE-API-8: a guest login is one POST /api/vocabulary/auth/register-guest with an empty body; the returned token is handed back',
+    () => {
+      const tokens: string[] = [];
+      service.registerGuest().subscribe(token => tokens.push(token));
+      const req = http.expectOne('/api/vocabulary/auth/register-guest');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBeNull();
+      req.flush({ token: 'g1' });
+      expect(tokens).toEqual(['g1']);
+    });
 });

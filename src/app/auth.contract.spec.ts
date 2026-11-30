@@ -1,4 +1,4 @@
-import { NgZone } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -6,24 +6,62 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { MemoryStorage, OAuthModule, OAuthService, OAuthStorage } from 'angular-oauth2-oidc';
-import { AuthService, User } from './auth.service';
+import { AuthService, GUEST_LOGIN, User } from './auth.service';
 import { AppRoutingModule } from './app-routing.module';
 import { httpInterceptorProviders } from './http-interceptors';
 import { QuizService } from './quiz-service.service';
 
+const GUEST_TOKEN_KEY = 'guestToken';
+const GUEST: User = { username: 'guest', isGuest: true };
+
+// Lets pending promises, timers (the OAuth interceptor waits with a zero timeout) and navigations finish.
+async function settle(): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+
+@Component({ template: '' })
+class BlankComponent {}
+
 describe('auth contract', () => {
+  let savedGuestToken: string | null;
+
+  beforeEach(() => {
+    savedGuestToken = localStorage.getItem(GUEST_TOKEN_KEY);
+    localStorage.removeItem(GUEST_TOKEN_KEY);
+  });
+
+  afterEach(() => {
+    if (savedGuestToken === null) {
+      localStorage.removeItem(GUEST_TOKEN_KEY);
+    } else {
+      localStorage.setItem(GUEST_TOKEN_KEY, savedGuestToken);
+    }
+  });
 
   describe('auth service', () => {
     let oauthService: jasmine.SpyObj<OAuthService>;
     let service: AuthService;
+    let http: HttpTestingController;
 
     beforeEach(() => {
-      oauthService = jasmine.createSpyObj<OAuthService>('OAuthService',
-        ['configure', 'loadDiscoveryDocumentAndTryLogin', 'getIdentityClaims', 'initLoginFlow', 'logOut']);
+      oauthService = jasmine.createSpyObj<OAuthService>('OAuthService', [
+        'configure', 'loadDiscoveryDocumentAndTryLogin', 'getIdentityClaims', 'initLoginFlow', 'logOut',
+        'hasValidIdToken', 'hasValidAccessToken', 'getAccessToken',
+      ]);
+      oauthService.hasValidIdToken.and.returnValue(false);
+      oauthService.hasValidAccessToken.and.returnValue(false);
+      oauthService.getAccessToken.and.returnValue(null);
       TestBed.configureTestingModule({
-        providers: [{ provide: OAuthService, useValue: oauthService }],
+        imports: [HttpClientTestingModule, RouterTestingModule],
+        providers: [
+          { provide: OAuthService, useValue: oauthService },
+          { provide: GUEST_LOGIN, useValue: true },
+        ],
       });
       service = TestBed.inject(AuthService);
+      http = TestBed.inject(HttpTestingController);
     });
 
     async function start(): Promise<User> {
@@ -46,29 +84,152 @@ describe('auth contract', () => {
 
       expect(await start()).toBeNull();
     });
+
+    it('FE-AUTH-6: a guest login stores the returned token g1 in localStorage["guestToken"] and makes the current user the guest',
+      async () => {
+        expect(service.user$.value).toBeNull();
+
+        service.loginAsGuest();
+        await settle();
+        const req = http.expectOne('/api/vocabulary/auth/register-guest');
+        expect(req.request.method).toBe('POST');
+        req.flush({ token: 'g1' });
+        await settle();
+
+        expect(localStorage.getItem(GUEST_TOKEN_KEY)).toBe('g1');
+        expect(service.user$.value).toEqual(GUEST);
+        http.verify();
+      });
+
+    it('FE-AUTH-7: with stored guest token g1, no Cognito login and a failing discovery document the current user is the guest',
+      async () => {
+        localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
+        oauthService.loadDiscoveryDocumentAndTryLogin.and.returnValue(Promise.reject(new Error('discovery document failed')));
+        oauthService.getIdentityClaims.and.returnValue(null);
+
+        service.init();
+        await settle();
+
+        expect(service.user$.value).toEqual(GUEST);
+      });
+
+    it('FE-AUTH-11: logout of the guest removes the token and sets the current user to null', async () => {
+      localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
+      service.user$.next({ ...GUEST });
+
+      service.logout();
+      await settle();
+
+      expect(localStorage.getItem(GUEST_TOKEN_KEY)).toBeNull();
+      expect(service.user$.value).toBeNull();
+    });
   });
 
   describe('token on server calls', () => {
-    it('FE-AUTH-3: with access token t1 every /api request carries Authorization: Bearer t1', () => {
-      // The interceptor reads the token through OAuthService.getAccessToken() from OAuthStorage.
+    let client: HttpClient;
+    let http: HttpTestingController;
+    let router: Router;
+    let zone: NgZone;
+
+    // The app's interceptors and OAuth module configuration; the Cognito access token is read from OAuthStorage.
+    function configure(accessToken: string | null): void {
       const storage = new MemoryStorage();
-      storage.setItem('access_token', 't1');
+      if (accessToken !== null) {
+        storage.setItem('access_token', accessToken);
+      }
       TestBed.configureTestingModule({
         imports: [
           HttpClientTestingModule,
+          RouterTestingModule.withRoutes([
+            { path: '', component: BlankComponent },
+            { path: 'quiz', component: BlankComponent },
+          ]),
           OAuthModule.forRoot({ resourceServer: { allowedUrls: ['/api'], sendAccessToken: true } }),
         ],
-        providers: [httpInterceptorProviders, { provide: OAuthStorage, useValue: storage }],
+        declarations: [BlankComponent],
+        providers: [
+          httpInterceptorProviders,
+          { provide: OAuthStorage, useValue: storage },
+          { provide: GUEST_LOGIN, useValue: true },
+        ],
       });
-      const client = TestBed.inject(HttpClient);
-      const http = TestBed.inject(HttpTestingController);
+      client = TestBed.inject(HttpClient);
+      http = TestBed.inject(HttpTestingController);
+      router = TestBed.inject(Router);
+      zone = TestBed.inject(NgZone);
+    }
+
+    async function authorizationOf(url: string): Promise<string | null> {
+      client.get(url).subscribe();
+      await settle();
+      const req = http.expectOne(url);
+      const authorization = req.request.headers.get('Authorization');
+      req.flush({});
+      return authorization;
+    }
+
+    it('FE-AUTH-3: with access token t1 every /api request carries Authorization: Bearer t1', async () => {
+      configure('t1');
+
+      for (const url of ['/api/vocabulary/user-lists', '/api/vocabulary/answer-question', '/api/other']) {
+        expect(await authorizationOf(url)).toBe('Bearer t1', url);
+      }
+      http.verify();
+    });
+
+    it('FE-AUTH-8: with stored guest token g1 and no Cognito login every /api request carries Authorization: Bearer g1', async () => {
+      localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
+      configure(null);
 
       for (const url of ['/api/vocabulary/user-lists', '/api/vocabulary/answer-question', '/api/other']) {
         client.get(url).subscribe();
+        await settle();
         const req = http.expectOne(url);
-        expect(req.request.headers.get('Authorization')).toBe('Bearer t1', url);
+        expect(req.request.headers.get('Authorization')).toBe('Bearer g1', url);
+        // Interfaces: no call carries the old guest header.
+        expect(req.request.headers.has('Guest-Authentication-Token')).toBe(false, url);
         req.flush({});
       }
+      http.verify();
+    });
+
+    it('FE-AUTH-9: a 401 on a request carrying guest token g1 removes the token, sets the current user to null and navigates to \'\'',
+      async () => {
+        localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
+        configure(null);
+        const auth = TestBed.inject(AuthService);
+        auth.user$.next({ ...GUEST });
+        await zone.run(() => router.navigateByUrl('/quiz'));
+        expect(router.url).toBe('/quiz');
+
+        client.get('/api/vocabulary/user-lists').subscribe({ error: () => {} });
+        await settle();
+        const req = http.expectOne('/api/vocabulary/user-lists');
+        expect(req.request.headers.get('Authorization')).toBe('Bearer g1');
+        req.flush({ message: 'token expired' }, { status: 401, statusText: 'Unauthorized' });
+        await settle();
+
+        expect(localStorage.getItem(GUEST_TOKEN_KEY)).toBeNull();
+        expect(auth.user$.value).toBeNull();
+        expect(router.url).toBe('/');
+      });
+
+    it('FE-AUTH-10: a completed Cognito login as alice removes guest token g1, makes alice the current user and ' +
+      'requests carry the Cognito access token', async () => {
+      localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
+      configure('t1');
+      const oauthService = TestBed.inject(OAuthService);
+      spyOn(oauthService, 'loadDiscoveryDocumentAndTryLogin').and.returnValue(Promise.resolve(true));
+      spyOn(oauthService, 'getIdentityClaims').and.returnValue({ 'cognito:username': 'alice' });
+      spyOn(oauthService, 'hasValidIdToken').and.returnValue(true);
+      const auth = TestBed.inject(AuthService);
+
+      auth.init();
+      await settle();
+
+      expect(localStorage.getItem(GUEST_TOKEN_KEY)).toBeNull();
+      expect(auth.user$.value).toEqual({ username: 'alice' });
+      expect(await authorizationOf('/api/vocabulary/user-lists')).toBe('Bearer t1');
       http.verify();
     });
   });
@@ -83,10 +244,11 @@ describe('auth contract', () => {
       const oauthService = jasmine.createSpyObj<OAuthService>('OAuthService', ['hasValidIdToken']);
       oauthService.hasValidIdToken.and.callFake(() => hasValidIdToken);
       TestBed.configureTestingModule({
-        imports: [AppRoutingModule, RouterTestingModule],
+        imports: [AppRoutingModule, RouterTestingModule, HttpClientTestingModule],
         providers: [
           { provide: OAuthService, useValue: oauthService },
           { provide: QuizService, useValue: jasmine.createSpyObj('QuizService', ['getChosenWordList']) },
+          { provide: GUEST_LOGIN, useValue: true },
         ],
       });
       router = TestBed.inject(Router);
@@ -94,23 +256,30 @@ describe('auth contract', () => {
       zone = TestBed.inject(NgZone);
     });
 
-    it('FE-AUTH-4: with a valid ID token the quiz route opens', async () => {
-      hasValidIdToken = true;
+    async function openQuiz(): Promise<boolean> {
       const opened = await zone.run(() => router.navigateByUrl('/quiz'));
-      expect(opened).toBe(true);
-      expect(location.path()).toBe('/quiz');
+      await settle();
+      return opened;
+    }
+
+    it('FE-AUTH-4: with a valid ID token, or with a stored guest token, the quiz route opens', async () => {
+      hasValidIdToken = true;
+      expect(await openQuiz()).toBe(true, 'valid ID token');
+      expect(location.path()).toBe('/quiz', 'valid ID token');
+
+      await zone.run(() => router.navigateByUrl('/'));
+      hasValidIdToken = false;
+      localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
+      expect(await openQuiz()).toBe(true, 'stored guest token');
+      expect(location.path()).toBe('/quiz', 'stored guest token');
     });
 
-    it('FE-AUTH-5: without a valid ID token the quiz route does not open and the app navigates to \'\'', async () => {
-      hasValidIdToken = false;
-      const navigate = spyOn(router, 'navigate').and.callThrough();
-      const opened = await zone.run(() => router.navigateByUrl('/quiz'));
-      expect(opened).toBe(false);
-      expect(navigate).toHaveBeenCalledTimes(1);
-      expect(router.createUrlTree(navigate.calls.mostRecent().args[0]).toString()).toBe('/');
-      await navigate.calls.mostRecent().returnValue;
-      // The '' route has the URL '/'; the test location starts empty, so '/' shows the navigation happened.
-      expect(location.path()).toBe('/');
-    });
+    it('FE-AUTH-5: with neither a valid ID token nor a stored guest token the quiz route does not open and the app navigates to \'\'',
+      async () => {
+        hasValidIdToken = false;
+        expect(await openQuiz()).toBe(false);
+        // The '' route has the URL '/'; the test location starts empty, so '/' shows the navigation happened.
+        expect(location.path()).toBe('/');
+      });
   });
 });

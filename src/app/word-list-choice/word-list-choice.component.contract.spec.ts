@@ -8,7 +8,7 @@ import { SharedListsResponse, UserListsResponse } from '../models';
 
 // QuizService methods that call the server.
 const SERVER_CALLS: (keyof QuizService)[] = [
-  'getAvailableWordLists', 'getUserWordLists', 'postRegisterGuest', 'postCloneWordList',
+  'getAvailableWordLists', 'getUserWordLists', 'registerGuest', 'postCloneWordList',
   'getPickedQuestion', 'postAnswerQuestion', 'submitFeedback',
 ];
 
@@ -52,7 +52,7 @@ describe('word-list-choice contract', () => {
 
   beforeEach(async () => {
     quizService = jasmine.createSpyObj<QuizService>('QuizService', [
-      ...SERVER_CALLS, 'setChosenWordList', 'getChosenWordList', 'getStoredGuestJwt', 'setStoredGuestJwt',
+      ...SERVER_CALLS, 'setChosenWordList', 'getChosenWordList',
     ]);
     quizService.getUserWordLists.and.returnValue(of([ownList]));
     quizService.getAvailableWordLists.and.returnValue(of([sharedList]));
@@ -74,42 +74,56 @@ describe('word-list-choice contract', () => {
     fixture.detectChanges();
   }
 
-  function itemsUnder(heading: string): HTMLLIElement[] {
-    const headings: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('b'));
-    const h = headings.find(b => b.textContent.includes(heading));
-    expect(h).toBeTruthy(heading);
-    const list = h.nextElementSibling;
-    expect(list.tagName).toBe('UL');
-    return Array.from(list.querySelectorAll('li'));
+  // Elements by role, marked with data-testid in the template: the sections 'own-lists' and
+  // 'available-lists', each entry in them a clickable 'word-list'.
+  function byTestId(id: string): HTMLElement | null {
+    return fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+  }
+
+  function itemsUnder(section: string): HTMLElement[] {
+    const s = byTestId(section);
+    expect(s).toBeTruthy(section);
+    return s ? Array.from(s.querySelectorAll('[data-testid="word-list"]')) : [];
+  }
+
+  function expectShows(item: HTMLElement, data: string[]): void {
+    for (const d of data) {
+      expect(item.textContent).toContain(d);
+    }
   }
 
   function serverCallsMade(): string[] {
     return SERVER_CALLS.filter(m => (quizService[m] as jasmine.Spy).calls.any());
   }
 
-  it('FE-WL-1: without a user the text "Log in to see the word lists" is shown and no server call is made', () => {
+  it('FE-WL-1: without a user a hint to log in is shown, no word lists and no server call is made', () => {
     showPage(null);
 
-    const texts: string[] = Array.from(fixture.nativeElement.querySelectorAll('p'))
-      .map((p: HTMLElement) => p.textContent.trim());
-    expect(texts.some(t => t.startsWith('Log in to see the word lists'))).toBe(true);
+    expect(byTestId('login-hint')).toBeTruthy('login hint');
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="word-list"]').length).toBe(0);
     expect(serverCallsMade()).toEqual([]);
   });
 
-  it('FE-WL-2: with user alice the own and the shared list are shown under their headings', () => {
-    showPage({ username: 'alice' });
+  it('FE-WL-2: for alice or a guest the own list (languages, Basics, 6.7%) and the shared list (languages, Alapok) show in their sections',
+    () => {
+      for (const user of [{ username: 'alice' }, { username: 'guest', isGuest: true }]) {
+        showPage(user);
 
-    expect(itemsUnder('My word lists').map(li => li.textContent.trim()))
-      .toEqual(['[6.7%] Finnish (for English speakers) / Basics']);
-    expect(itemsUnder('Available word lists').map(li => li.textContent.trim()))
-      .toEqual(['German (for Hungarian speakers) / Alapok']);
-  });
+        const own = itemsUnder('own-lists');
+        expect(own.length).toBe(1, user.username);
+        expectShows(own[0], ['Finnish', 'English', 'Basics', '6.7%']);
+
+        const available = itemsUnder('available-lists');
+        expect(available.length).toBe(1, user.username);
+        expectShows(available[0], ['German', 'Hungarian', 'Alapok']);
+      }
+    });
 
   it('FE-WL-3: clicking the shared list clones it, stores the returned list as chosen and navigates to /quiz', async () => {
     quizService.postCloneWordList.and.returnValue(of(clonedList));
     showPage({ username: 'alice' });
 
-    itemsUnder('Available word lists')[0].click();
+    itemsUnder('available-lists')[0].click();
     await fixture.whenStable();
 
     expect(quizService.postCloneWordList).toHaveBeenCalledTimes(1);
@@ -124,7 +138,7 @@ describe('word-list-choice contract', () => {
     quizService.postCloneWordList.and.returnValue(throwError({ status: 500 }));
     showPage({ username: 'alice' });
 
-    itemsUnder('Available word lists')[0].click();
+    itemsUnder('available-lists')[0].click();
     await fixture.whenStable();
 
     expect(quizService.postCloneWordList).toHaveBeenCalled();
@@ -135,7 +149,7 @@ describe('word-list-choice contract', () => {
     showPage({ username: 'alice' });
     SERVER_CALLS.forEach(m => (quizService[m] as jasmine.Spy).calls.reset());
 
-    itemsUnder('My word lists')[0].click();
+    itemsUnder('own-lists')[0].click();
     await fixture.whenStable();
 
     expect(quizService.setChosenWordList).toHaveBeenCalledTimes(1);

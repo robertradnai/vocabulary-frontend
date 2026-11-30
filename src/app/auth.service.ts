@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, InjectionToken } from '@angular/core';
 
 import { BehaviorSubject } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -6,7 +6,11 @@ import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 
 export interface User {
   username: string;
+  isGuest?: boolean;
 }
+
+/** The environment's `guestLogin` flag: whether the guest-login button is offered. */
+export const GUEST_LOGIN = new InjectionToken<boolean>('GUEST_LOGIN');
 
 @Injectable({
   providedIn: 'root'
@@ -68,6 +72,10 @@ export class AuthService {
   public login(): void {
     this.oauthService.initLoginFlow();
     // window.location.reload();
+  }
+
+  public loginAsGuest(): void {
+    throw new Error('not implemented');
   }
 
   public logout(): void {
