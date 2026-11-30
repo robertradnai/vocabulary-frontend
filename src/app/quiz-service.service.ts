@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { PickQuestionsResponse, SharedListsResponse, UserListsResponse } from './models';
 
 @Injectable({
@@ -27,12 +27,9 @@ export class QuizService {
       .pipe(tap(res => console.log(`${url} response: ${JSON.stringify(res)}`)));
   }
 
-  postRegisterGuest(): Observable<any> {
-    return this.http.post<any>('/api/vocabulary/auth/register-guest', null, {});
-  }
-
   registerGuest(): Observable<string> {
-    throw new Error('not implemented');
+    return this.http.post<{ token: string }>('/api/vocabulary/auth/register-guest', null)
+      .pipe(map(res => res.token));
   }
 
   postCloneWordList(availableWordListId: number): Observable<any> {
@@ -81,14 +78,5 @@ export class QuizService {
   }
   getChosenWordList(): SharedListsResponse {
     return JSON.parse(localStorage.getItem('chosenWordList'));
-  }
-  getStoredGuestJwt(): string {
-    const jwt = localStorage.getItem('guestJwt');
-    console.log(`Got locally stored guest jwt: ${jwt}`);
-    return jwt;
-  }
-  setStoredGuestJwt(guestJwt): void {
-    localStorage.setItem('guestJwt', guestJwt);
-    console.log(`Set locally stored guest jwt: ${guestJwt}`);
   }
 }

@@ -19,19 +19,18 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 ## Layout (`src/app/`)
 
 - `quiz-service.service.ts` + `models.ts`: `QuizService`, the only client of the srv API (`/api/vocabulary/...`); also keeps the chosen word list in local storage.
-- `auth.service.ts` (`AuthService`, OAuth/OIDC login against Cognito via angular-oauth2-oidc, exposes `user$`), `auth.guard.service.ts` (`AuthGuard`), `http-interceptors/` (adds the access token).
+- `auth.service.ts` (`AuthService`, OAuth/OIDC login against Cognito via angular-oauth2-oidc and guest login, exposes `user$`; `GUEST_LOGIN` token for the environment's `guestLogin` flag), `auth.guard.service.ts` (`AuthGuard`), `http-interceptors/` (adds the access token or the guest token, ends the guest session on 401).
 - `word-list-choice/`: `WordListChoiceComponent`, lists shared and user word lists (route `''`).
 - `quiz/`: `QuizComponent`, runs a quiz round (route `quiz`); without a chosen word list it navigates to `''`.
 - `feedback/`, `about/`: legacy `FeedbackComponent` and `AboutComponent`; no contract, no new users.
-- `environments/`: `environment.ts` (default), `environment.develop.ts`, `environment.prod.ts` (OAuth settings, build type).
+- `environments/`: `environment.ts` (default), `environment.develop.ts`, `environment.prod.ts` (OAuth settings, build type, `guestLogin`: true only in `environment.ts`).
 
 ## Conventions
 
 - Angular style guide; components talk to the srv only through `QuizService`.
 - tslint must pass (`make check`); don't disable rules.
-- Unit tests next to the code (`*.spec.ts`), dependencies mocked. Contract tests will live in `src/**/*.contract.spec.ts`; they are protected, do not edit.
+- Unit tests next to the code (`*.spec.ts`), dependencies mocked. Contract tests live in `src/**/*.contract.spec.ts`; they are protected (changes only in a contract commit, or as the workspace rule allows: every test must still check everything its row says).
 
 ## Known leftovers (later steps)
 
-- Guest login code (`postRegisterGuest`, `setStoredGuestJwt`, `ensureRegistration`) is dead and will be removed.
 - `httpscertificate/nginx-selfsigned.key` is a committed private key.

@@ -8,7 +8,8 @@ export const environment = {
   oauthIssuer: 'https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_1Nc1U9zKv',
   oauthRedirectUri: window.location.origin,
   oauthClientId: '3lmlqb5mlp21etl4n20lj37j39',
-  oauthShowDebugInformation: true
+  oauthShowDebugInformation: true,
+  guestLogin: true
 };
 
 /*

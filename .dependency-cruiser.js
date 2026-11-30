@@ -70,11 +70,11 @@ module.exports = {
   allowed: [
     allow('api-client', API_CLIENT, [], [CORE, HTTP, RXJS]),
 
-    // auth: '@angular/common/http' for interceptor registration only.
+    // auth: '@angular/common/http' for the interceptors only (registration and the guest-token interceptor).
     {
       comment: 'auth',
       from: { path: AUTH },
-      to: { path: any(AUTH, ENVIRONMENTS, CORE, ROUTER, OAUTH, RXJS) },
+      to: { path: any(AUTH, ENVIRONMENTS, API_CLIENT, CORE, ROUTER, OAUTH, RXJS) },
     },
     {
       comment: 'auth-http-interceptors',

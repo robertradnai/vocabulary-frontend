@@ -9,13 +9,13 @@
 
 <div *ngIf="user">  
     <b>My word lists:</b>
-    <ul class="quiz-options" >
-        <li *ngFor="let wordList of userWordLists" (click)="chooseUserList(wordList)">[{{ (wordList.progress*100).toFixed(1) }}%] {{wordList.lang1}} (for {{wordList.lang2}} speakers) / {{wordList.wordListDisplayName}}</li>
+    <ul class="quiz-options" data-testid="own-lists">
+        <li data-testid="word-list" *ngFor="let wordList of userWordLists" (click)="chooseUserList(wordList)">[{{ (wordList.progress*100).toFixed(1) }}%] {{wordList.lang1}} (for {{wordList.lang2}} speakers) / {{wordList.wordListDisplayName}}</li>
     </ul>
     
     <b>Available word lists:</b>
-    <ul class="quiz-options" >
-        <li *ngFor="let wordList of availableWordLists" (click)="chooseAvailableList(wordList)">{{wordList.lang1}} (for {{wordList.lang2}} speakers) / {{wordList.wordListDisplayName}}</li>
+    <ul class="quiz-options" data-testid="available-lists">
+        <li data-testid="word-list" *ngFor="let wordList of availableWordLists" (click)="chooseAvailableList(wordList)">{{wordList.lang1}} (for {{wordList.lang2}} speakers) / {{wordList.wordListDisplayName}}</li>
     </ul>
         
     <!--<p>You can <a href="/contact">subscribe</a> to occasional emails about the state of development 
@@ -23,5 +23,5 @@
     
 </div>
 <div *ngIf="!user">  
-<p>Log in to see the word lists. Currently, you need an invitation to test the demo app.</p>
+<p data-testid="login-hint">Log in to see the word lists. Currently, you need an invitation to test the demo app.</p>
 </div>

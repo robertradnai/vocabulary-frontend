@@ -42,8 +42,6 @@ export class WordListChoiceComponent implements OnInit {
     // Store the chosen list
     // this.quizService.setChosenWordList(wordList);
 
-    // await this.ensureRegistration()
-
     await this.quizService.postCloneWordList(wordList.availableWordListId)
       .toPromise()
       .then(resCloneList => {
@@ -52,7 +50,6 @@ export class WordListChoiceComponent implements OnInit {
         this.router.navigate(['/quiz']);
       }, errPickedQuestion => {
         console.warn(JSON.stringify(errPickedQuestion));
-        this.quizService.setStoredGuestJwt(null);
         // this.router.navigate(["/word-lists"]);
       });
   }
@@ -60,23 +57,6 @@ export class WordListChoiceComponent implements OnInit {
   async chooseUserList(wordList: UserListsResponse): Promise<void> {
     this.quizService.setChosenWordList(wordList);
     this.router.navigate(['/quiz']);
-  }
-
-  async ensureRegistration(): Promise<void> {
-    // Registering the guest user if needed
-    // console.log("Stored guest jwt type in pickQuestion: "+(typeof this.quizService.getStoredGuestJwt()));
-    // console.log("Stored guest jwt value in pickQuestion: "+(localStorage.getItem("guestJwt")));
-    if (this.quizService.getStoredGuestJwt() === null || this.quizService.getStoredGuestJwt() === 'null') {
-      console.log('No guest JWT is found, registering guest user...');
-      // console.log("Guest JWT before registering: "+localStorage.getItem("guestJwt"))
-      const res = await this.quizService.postRegisterGuest().toPromise();
-      localStorage.setItem('guestJwt', (res as any).guestJwt);
-      // console.log("Guest JWT was received and stored: "+localStorage.getItem("guestJwt"))
-      console.log('Guest user was registered.');
-    } else {
-      console.log('The user is registered, fetching new question...');
-    }
-
   }
 
 }

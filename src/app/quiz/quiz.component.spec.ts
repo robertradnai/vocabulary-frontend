@@ -12,7 +12,7 @@ describe('QuizComponent', () => {
 
   beforeEach(async () => {
     quizService = jasmine.createSpyObj<QuizService>('QuizService',
-      ['getChosenWordList', 'getPickedQuestion', 'postAnswerQuestion', 'setStoredGuestJwt']);
+      ['getChosenWordList', 'getPickedQuestion', 'postAnswerQuestion']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     await TestBed.configureTestingModule({
       declarations: [QuizComponent],

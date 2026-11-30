@@ -10,6 +10,8 @@ import { httpInterceptorProviders } from './http-interceptors';
 import { QuizComponent } from './quiz/quiz.component';
 import { WordListChoiceComponent } from './word-list-choice/word-list-choice.component';
 import { OAuthModule } from 'angular-oauth2-oidc';
+import { GUEST_LOGIN } from './auth.service';
+import { environment } from 'src/environments/environment';
 
 
 @NgModule({
@@ -31,7 +33,7 @@ import { OAuthModule } from 'angular-oauth2-oidc';
       }
     })
   ],
-  providers: [httpInterceptorProviders],
+  providers: [httpInterceptorProviders, { provide: GUEST_LOGIN, useValue: environment.guestLogin }],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

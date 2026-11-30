@@ -30,7 +30,8 @@ export class QuizComponent implements OnInit {
   resultText = '';
   nextButtonLabel = 'Next';
   learningProgress = '0%';
-  summaryText: string;
+  correctAnswerCount = 0;
+  allAnswerCount = 0;
 
   constructor(private quizService: QuizService, private router: Router) { }
 
@@ -70,7 +71,6 @@ export class QuizComponent implements OnInit {
         this.nextButtonLabel = 'Next';
       }, errPickedQuestion => {
         console.warn(JSON.stringify(errPickedQuestion));
-        this.quizService.setStoredGuestJwt(null);
         this.router.navigate(['']);
       });
 
@@ -143,9 +143,8 @@ export class QuizComponent implements OnInit {
       // All questions were answered
       // Show summary, send answers and load new questions
       this.quizDialogState = QuizDialogState.Summary;
-      const correctAnswerCount = Array.from(this.answers.values()).filter(v => v).length;
-      const allAnswerCount = Array.from(this.answers.values()).length;
-      this.summaryText = 'You answered ' + correctAnswerCount + ' out of the ' + allAnswerCount + ' questions correctly.';
+      this.correctAnswerCount = Array.from(this.answers.values()).filter(v => v).length;
+      this.allAnswerCount = this.answers.size;
       await this.sendAnswers();
       await this.fetchQuizesFromServer();
       this.quizCounter = -1;

@@ -3,11 +3,14 @@
   <header class="app-header">
     
     <div class="login-row"> 
-      <p *ngIf="!user" ><button (click)="authService.login()" class="btn btn-default">Login</button></p>
+      <p *ngIf="!user" >
+        <button data-testid="login-button" (click)="authService.login()" class="btn btn-default">Login</button>
+        <button *ngIf="guestLogin" data-testid="guest-login-button" (click)="authService.loginAsGuest()" class="btn btn-default">Try without an account</button>
+      </p>
       <p *ngIf="user">
-       
-        Hello, {{user.username}}! 
-        <button (click)="authService.logout()" class="btn btn-default">Logout</button>
+        <span data-testid="greeting">Hello, {{user.username}}!</span>
+        <button data-testid="logout-button" (click)="authService.logout()" class="btn btn-default">Logout</button>
+        <button *ngIf="user.isGuest" data-testid="login-button" (click)="authService.login()" class="btn btn-default">Login</button>
       </p>
     </div>
     

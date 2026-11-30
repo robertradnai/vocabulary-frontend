@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { AppComponent } from './app.component';
-import { AuthService, User } from './auth.service';
+import { AuthService, GUEST_LOGIN, User } from './auth.service';
 
 describe('AppComponent', () => {
   let authService: jasmine.SpyObj<AuthService>;
@@ -13,7 +13,7 @@ describe('AppComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [AppComponent],
-      providers: [{ provide: AuthService, useValue: authService }],
+      providers: [{ provide: AuthService, useValue: authService }, { provide: GUEST_LOGIN, useValue: false }],
       schemas: [NO_ERRORS_SCHEMA],  // router-outlet
     }).compileComponents();
   });

@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
 import { version } from '../version';
-import { AuthService, User } from './auth.service';
+import { AuthService, GUEST_LOGIN, User } from './auth.service';
 import { environment } from 'src/environments/environment';
 
 
@@ -12,7 +12,7 @@ import { environment } from 'src/environments/environment';
 export class AppComponent implements OnInit {
 
 
-  constructor(public authService: AuthService) {
+  constructor(public authService: AuthService, @Inject(GUEST_LOGIN) public guestLogin: boolean) {
 
 
     console.log('Vocabulary front end version: ' + version.number);
