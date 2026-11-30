@@ -10,7 +10,8 @@ flashcards and multiple-choice questions.
 
 - Uses: **vocabulary-srv** through `/api/vocabulary/<server path>` (the dev
   server's `src/proxy.conf.json` and nginx in the image strip the prefix and
-  forward to the server). Endpoints and payloads: `vocabulary-srv/openapi.yaml`.
+  forward to the server). Endpoints and payloads: `vocabulary-srv/ARCHITECTURE.md`,
+  "Interfaces to other repos".
   **AWS Cognito** for login (OAuth implicit flow with `angular-oauth2-oidc`).
 - Used by: the learner's browser. In production it is served by nginx from
   the Docker image (vocabulary-config deploys it).
