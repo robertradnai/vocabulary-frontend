@@ -9,8 +9,6 @@ import { AppRoutingModule } from './app-routing.module';
 import { httpInterceptorProviders } from './http-interceptors';
 import { QuizComponent } from './quiz/quiz.component';
 import { WordListChoiceComponent } from './word-list-choice/word-list-choice.component';
-import { FeedbackComponent } from './feedback/feedback.component';
-import { AboutComponent } from './about/about.component';
 import { OAuthModule } from 'angular-oauth2-oidc';
 
 
@@ -19,8 +17,6 @@ import { OAuthModule } from 'angular-oauth2-oidc';
     AppComponent,
     QuizComponent,
     WordListChoiceComponent,
-    FeedbackComponent,
-    AboutComponent,
   ],
   imports: [
     BrowserModule,

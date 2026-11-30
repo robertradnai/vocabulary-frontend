@@ -1,16 +1,18 @@
 # Agent instructions: vocabulary-frontend
 
-Angular 10 single-page app (served by nginx in production) for the vocabulary quiz. Read the workspace rules in `../AGENTS.md` first. Working branch: `develop`. Known shortcuts: `TECHNICAL_DEBT.md`. There is no `ARCHITECTURE.md` yet.
+Angular 10 single-page app (served by nginx in production) for the vocabulary quiz. Read the workspace rules in `../AGENTS.md` first. Working branch: `develop`. Known shortcuts: `TECHNICAL_DEBT.md`. Component contracts and dependency rules: `ARCHITECTURE.md`.
 
 ## Commands
 
 All targets load nvm themselves (Node from `.nvmrc`, 16); `node` is not on PATH in non-interactive shells.
 
 - `make setup`: `npm ci` (needs the `.npmrc` with `legacy-peer-deps=true`, see `TECHNICAL_DEBT.md`).
-- `make check`: tslint (`ng lint`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
+- `make check`: tslint (`ng lint`), contract coverage check, dependency rules (`npm run depcheck`, dependency-cruiser, `.dependency-cruiser.js`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
 - `make run`: `ng serve` on http://localhost:4200. `proxy.conf.json` (`src/`) sends `/api/vocabulary/*` to the srv at `127.0.0.1:5000` (path prefix stripped); start the srv first.
 - `make build`: Docker image `vocabulary_front_end`, `CONFIGURATION` defaults to `production`. `make publish` (CI only) tags and pushes it.
 - `make update_version`: writes the gitignored `src/version.ts`. The npm scripts `start`, `build`, `test` and `lint` do it automatically (`scripts/update-version.js`), so plain `ng` runs via npm work.
+
+`.dependency-cruiser.js` mirrors the "Dependency rules" table of `ARCHITECTURE.md` (the "must not use" column; spec files excluded) and changes only together with it.
 
 Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromium-browser, google-chrome, `/snap/bin/chromium` found by the Makefile. Snap Chromium needs `--no-sandbox` (custom launcher in `karma.conf.js`).
 
