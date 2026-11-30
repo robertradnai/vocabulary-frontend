@@ -30,16 +30,23 @@ flashcards and multiple-choice questions.
 | quiz | `src/app/quiz/` | One quiz round after another for the chosen list |
 | legacy | `src/app/feedback/`, `src/app/about/` | Not routed; no contract |
 
-Dependency rules:
+Dependency rules (allow-list: a component may use only what its row lists;
+anything not listed is forbidden; test files `*.spec.ts` are not covered):
 
-| Component | May use | Must not use |
+| Component | Allowed internal | Allowed external |
 |---|---|---|
-| api-client | Angular `HttpClient`, `localStorage` | auth, shell, word-list-choice, quiz |
-| auth | `angular-oauth2-oidc`, Angular router, environments | api-client, word-list-choice, quiz |
-| shell | auth, word-list-choice, quiz, environments | `HttpClient` directly |
-| word-list-choice | api-client, auth, Angular router | `HttpClient` directly, quiz |
-| quiz | api-client, Angular router | `HttpClient` directly, auth, word-list-choice |
-| all | — | legacy |
+| api-client | — | `@angular/core`, `@angular/common/http`, `rxjs` |
+| auth | environments | `@angular/core`, `@angular/router`, `@angular/common/http` (interceptor registration only), `angular-oauth2-oidc`, `rxjs` |
+| shell | auth, word-list-choice, quiz, environments | `@angular/core`, `@angular/router`, `@angular/forms`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/common/http` (module registration in `app.module.ts` only), `angular-oauth2-oidc`, `zone.js` |
+| word-list-choice | api-client, auth | `@angular/core`, `@angular/router` |
+| quiz | api-client | `@angular/core`, `@angular/router` |
+| legacy | api-client | `@angular/core`, `@angular/forms` |
+| environments | — | — |
+
+Browser APIs such as `localStorage` aren't imports and aren't listed; only
+api-client uses `localStorage`. Shell also covers `src/main.ts`,
+`src/polyfills.ts` and the generated `src/version.ts`; environments are
+`src/environments/*.ts`. No row lists legacy, so nothing may use it.
 
 ## Interfaces
 
@@ -139,3 +146,5 @@ None.
   a (small) contract change (Q41).
 - `wordPickStrategy` is always sent as `dummy`; the server ignores it (Q37,
   Q39).
+- Dependency rules are allow-lists ("Allowed internal", "Allowed external"):
+  anything not listed is forbidden (Q45, approved 2026-11-30).
