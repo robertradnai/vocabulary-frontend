@@ -7,7 +7,8 @@ import { AuthService, User } from '../auth.service';
 @Component({
   selector: 'app-word-list-choice',
   templateUrl: './word-list-choice.component.html',
-  styleUrls: ['./word-list-choice.component.css']
+  styleUrls: ['./word-list-choice.component.css'],
+  standalone: false
 })
 export class WordListChoiceComponent implements OnInit {
 

@@ -5,7 +5,8 @@ import { QuizService } from '../quiz-service.service';
 @Component({
   selector: 'app-feedback',
   templateUrl: './feedback.component.html',
-  styleUrls: ['./feedback.component.css']
+  styleUrls: ['./feedback.component.css'],
+  standalone: false
 })
 export class FeedbackComponent {
 

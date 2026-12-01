@@ -21,7 +21,10 @@ async function settle(): Promise<void> {
   }
 }
 
-@Component({ template: '' })
+@Component({
+  template: '',
+  standalone: false
+})
 class BlankComponent {}
 
 describe('auth contract', () => {

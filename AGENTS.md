@@ -1,13 +1,13 @@
 # Agent instructions: vocabulary-frontend
 
-Angular 17 single-page app (served by nginx in production) for the vocabulary quiz. Read the workspace rules in `../AGENTS.md` first. Working branch: `develop`. Known shortcuts: `TECHNICAL_DEBT.md`. Component contracts and dependency rules: `ARCHITECTURE.md`.
+Angular 21 single-page app (served by nginx in production) for the vocabulary quiz. Read the workspace rules in `../AGENTS.md` first. Working branch: `develop`. Known shortcuts: `TECHNICAL_DEBT.md`. Component contracts and dependency rules: `ARCHITECTURE.md`.
 
 ## Commands
 
-All targets load nvm themselves (Node from `.nvmrc`, 20; Angular 17 needs Node 18.13+; the Docker image uses the same version, `make build` passes it as build arg `NODE_VERSION`); `node` is not on PATH in non-interactive shells.
+All targets load nvm themselves (Node from `.nvmrc`, 22; Angular 21 needs Node 20.19+ or 22.12+; the Docker image uses the same version, `make build` passes it as build arg `NODE_VERSION`); `node` is not on PATH in non-interactive shells.
 
 - `make setup`: `npm ci`.
-- `make check`: ESLint (`ng lint`, angular-eslint, `.eslintrc.json`), contract coverage check, dependency rules (`npm run depcheck`, dependency-cruiser, `.dependency-cruiser.js`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
+- `make check`: ESLint 8 (`ng lint`, angular-eslint 21, typescript-eslint 7, `.eslintrc.json`), contract coverage check, dependency rules (`npm run depcheck`, dependency-cruiser, `.dependency-cruiser.js`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
 - `make run`: `ng serve` on http://localhost:4200. `proxy.conf.json` (`src/`) sends `/api/vocabulary/*` to the srv at `127.0.0.1:5000` (path prefix stripped); start the srv first.
 - `make build`: Docker image `$(IMAGE)` (default `vocabulary_front_end`), `CONFIGURATION` defaults to `production`; `make build CONFIGURATION= IMAGE=vocabulary_front_end:local` builds the default configuration (with the guest-login button), which is what `vocabulary-config`'s stack uses. `make publish` (CI only) tags and pushes it.
 - `make update_version`: writes the gitignored `src/version.ts`. The npm scripts `start`, `build`, `test` and `lint` do it automatically (`scripts/update-version.js`), so plain `ng` runs via npm work.

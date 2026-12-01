@@ -41,6 +41,10 @@
         "@typescript-eslint/no-empty-interface": "error",
         "@typescript-eslint/prefer-namespace-keyword": "error",
         "@angular-eslint/no-conflicting-lifecycle": "error",
+        "@angular-eslint/component-class-suffix": "error",
+        "@angular-eslint/directive-class-suffix": "error",
+        "@angular-eslint/prefer-standalone": "off",
+        "@angular-eslint/prefer-inject": "off",
         "@typescript-eslint/no-explicit-any": "warn",
         "@typescript-eslint/no-unused-vars": "warn",
         "curly": "error",
@@ -150,7 +154,9 @@
       "extends": [
         "plugin:@angular-eslint/template/recommended"
       ],
-      "rules": {}
+      "rules": {
+        "@angular-eslint/template/prefer-control-flow": "off"
+      }
     }
   ]
 }
