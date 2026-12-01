@@ -31,6 +31,6 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 - tslint must pass (`make check`); don't disable rules.
 - Unit tests next to the code (`*.spec.ts`), dependencies mocked. Contract tests live in `src/**/*.contract.spec.ts`; they are protected (changes only in a contract commit, or as the workspace rule allows: every test must still check everything its row says).
 
-## Known leftovers (later steps)
+## Image and TLS
 
-- `httpscertificate/nginx-selfsigned.key` is a committed private key.
+nginx serves plain HTTP on port 80 by default (`nginx.conf`). If `nginx-selfsigned.crt` and `.key` are mounted into `/httpscertificate`, `40-select-nginx-conf.sh` switches to `nginx-tls.conf` (TLS on 443). The key pair is gitignored (`httpscertificate/`) and not copied into the image (`.dockerignore`); `vocabulary-config/deploy.sh` mounts it in production.

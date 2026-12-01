@@ -19,7 +19,8 @@ FROM nginx:1.21-alpine
 
 COPY --from=node /usr/src/app/dist/vocabulary-front-end /usr/share/nginx/html
 
+# Plain HTTP by default; the entrypoint script switches to TLS when a certificate
+# and key are mounted at run time into /httpscertificate (never part of the image).
 COPY ./nginx.conf /etc/nginx/conf.d/default.conf
-
-# Copying a default, self-signed certificate
-COPY ./httpscertificate /httpscertificate
+COPY ./nginx-tls.conf /etc/nginx/nginx-tls.conf
+COPY ./40-select-nginx-conf.sh /docker-entrypoint.d/40-select-nginx-conf.sh
