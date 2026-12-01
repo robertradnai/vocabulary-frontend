@@ -1,5 +1,7 @@
 # https://malcoded.com/posts/angular-docker/
-FROM node:16.13-alpine as node
+# NODE_VERSION comes from .nvmrc (passed by the Makefile)
+ARG NODE_VERSION
+FROM node:${NODE_VERSION}-alpine as node
 
 WORKDIR /usr/src/app
 

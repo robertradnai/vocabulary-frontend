@@ -42,7 +42,7 @@ update_version:
 	$(NODE) npm run update-version
 
 build: update_version
-	docker build -t $(IMAGE) --build-arg CONFIGURATION=${CONFIGURATION} .
+	docker build -t $(IMAGE) --build-arg NODE_VERSION=$$(cat .nvmrc) --build-arg CONFIGURATION=${CONFIGURATION} .
 
 run_container: build
 	docker network create -d bridge vocabulary || :

@@ -1,6 +1,6 @@
 # vocabulary-frontend
 
-Angular 13 front end of the vocabulary quiz app. It talks to the srv under `/api/vocabulary/`. See `AGENTS.md` for the layout and conventions.
+Angular 17 front end of the vocabulary quiz app. It talks to the srv under `/api/vocabulary/`. See `AGENTS.md` for the layout and conventions.
 
 Needs nvm (Node version in `.nvmrc`) and Chrome or Chromium for the tests.
 

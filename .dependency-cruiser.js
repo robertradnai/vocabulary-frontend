@@ -23,7 +23,6 @@
  *   quiz              src/app/quiz/
  *   legacy            src/app/feedback/, src/app/about/
  *   environments      src/environments/*.ts
- *   (src/user.ts is unused, belongs to no component and has no imports.)
  *
  * Technical notes, no allowances beyond the table are needed:
  * - Imports of other packages' internals resolve to node_modules/<pkg>/...;
@@ -50,9 +49,10 @@ const ENVIRONMENTS = '^src/environments/[^/]*\\.ts$';
 const CORE = pkg('@angular/core');
 const ROUTER = pkg('@angular/router');
 const FORMS = pkg('@angular/forms');
-// '@angular/common/http' resolves to node_modules/@angular/common/fesm2015/http.mjs
-// (through the package's "exports"); '@angular/common' itself to fesm2015/common.mjs.
-const HTTP = '^node_modules/@angular/common/fesm2015/http\\.mjs$';
+// '@angular/common/http' resolves to node_modules/@angular/common/fesm20NN/http.mjs
+// (through the package's "exports"; NN depends on the Angular version);
+// '@angular/common' itself to fesm20NN/common.mjs.
+const HTTP = '^node_modules/@angular/common/fesm20\\d\\d/http\\.mjs$';
 const RXJS = pkg('rxjs');
 const OAUTH = pkg('angular-oauth2-oidc');
 
@@ -121,7 +121,7 @@ module.exports = {
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.app.json' },
     moduleSystems: ['es6', 'cjs'],
-    // Angular 13 packages only define "exports" (ES module files); without
+    // Angular packages only define "exports" (ES module files); without
     // these conditions the imports of @angular/* do not resolve and every one
     // of them would count as unlisted.
     enhancedResolveOptions: {

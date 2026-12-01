@@ -69,19 +69,19 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "vocabulary-front-end:build",
+            "buildTarget": "vocabulary-front-end:build",
             "proxyConfig": "src/proxy.conf.json"
           },
           "configurations": {
             "production": {
-              "browserTarget": "vocabulary-front-end:build:production"
+              "buildTarget": "vocabulary-front-end:build:production"
             }
           }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "vocabulary-front-end:build"
+            "buildTarget": "vocabulary-front-end:build"
           }
         },
         "test": {
@@ -113,9 +113,18 @@
       }
     }
   },
-  "defaultProject": "vocabulary-front-end",
   "cli": {
     "analytics": "3d8e83bf-ab84-45e8-bca9-7060a0f3ed3a",
-    "defaultCollection": "@angular-eslint/schematics"
+    "schematicCollections": [
+      "@angular-eslint/schematics"
+    ]
+  },
+  "schematics": {
+    "@angular-eslint/schematics:application": {
+      "setParserOptionsProject": true
+    },
+    "@angular-eslint/schematics:library": {
+      "setParserOptionsProject": true
+    }
   }
 }

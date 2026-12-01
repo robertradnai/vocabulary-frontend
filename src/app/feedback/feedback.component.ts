@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { QuizService } from '../quiz-service.service';
 
 @Component({
@@ -10,13 +10,13 @@ import { QuizService } from '../quiz-service.service';
 export class FeedbackComponent {
 
   title = 'Contact and newsletter';
-  formGroup: FormGroup;
+  formGroup: UntypedFormGroup;
 
   // UI
   submissionMessage = '';
   isShowForm = true;
 
-  constructor(private formBuilder: FormBuilder,
+  constructor(private formBuilder: UntypedFormBuilder,
               private quizService: QuizService) {
 
     this.formGroup = this.formBuilder.group({
@@ -28,7 +28,7 @@ export class FeedbackComponent {
     });
   }
 
-  onSubmit(formGroup: FormGroup): void {
+  onSubmit(formGroup: UntypedFormGroup): void {
     // Legacy: the template passes formGroup.value, so the parameter is really the value object, not a FormGroup
     const form: any = formGroup;
     const formData: FormData = new FormData();
