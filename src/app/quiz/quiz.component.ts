@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { PickQuestionsResponse, MultipleChoiceQuiz, QuizDialogState, SharedListsResponse, QuizEntry } from '../models';
+import { PickQuestionsResponse, QuizDialogState, SharedListsResponse, QuizEntry } from '../models';
 import { QuizService } from '../quiz-service.service';
 
 const quizStrategy = 'dummy';

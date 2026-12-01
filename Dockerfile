@@ -3,7 +3,7 @@ FROM node:16.13-alpine as node
 
 WORKDIR /usr/src/app
 
-COPY package*.json .npmrc ./
+COPY package*.json ./
 
 RUN npm ci
 

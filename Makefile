@@ -24,7 +24,7 @@ default: run
 
 setup: node_modules/.package-lock.json
 
-node_modules/.package-lock.json: package.json package-lock.json .nvmrc .npmrc
+node_modules/.package-lock.json: package.json package-lock.json .nvmrc
 	$(NODE) npm ci
 
 check: setup

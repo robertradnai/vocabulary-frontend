@@ -50,8 +50,9 @@ const ENVIRONMENTS = '^src/environments/[^/]*\\.ts$';
 const CORE = pkg('@angular/core');
 const ROUTER = pkg('@angular/router');
 const FORMS = pkg('@angular/forms');
-// '@angular/common/http' resolves to node_modules/@angular/common/http.d.ts.
-const HTTP = '^node_modules/@angular/common/http([./]|$)';
+// '@angular/common/http' resolves to node_modules/@angular/common/fesm2015/http.mjs
+// (through the package's "exports"); '@angular/common' itself to fesm2015/common.mjs.
+const HTTP = '^node_modules/@angular/common/fesm2015/http\\.mjs$';
 const RXJS = pkg('rxjs');
 const OAUTH = pkg('angular-oauth2-oidc');
 
@@ -120,5 +121,12 @@ module.exports = {
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.app.json' },
     moduleSystems: ['es6', 'cjs'],
+    // Angular 13 packages only define "exports" (ES module files); without
+    // these conditions the imports of @angular/* do not resolve and every one
+    // of them would count as unlisted.
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default'],
+    },
   },
 };

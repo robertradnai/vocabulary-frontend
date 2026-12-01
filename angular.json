@@ -39,7 +39,6 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "extractCss": true,
               "namedChunks": false,
               "extractLicenses": true,
               "vendorChunk": false,
@@ -103,28 +102,12 @@
           }
         },
         "lint": {
-          "builder": "@angular-devkit/build-angular:tslint",
+          "builder": "@angular-eslint/builder:lint",
           "options": {
-            "tsConfig": [
-              "tsconfig.app.json",
-              "tsconfig.spec.json",
-              "e2e/tsconfig.json"
-            ],
-            "exclude": [
-              "**/node_modules/**"
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
             ]
-          }
-        },
-        "e2e": {
-          "builder": "@angular-devkit/build-angular:protractor",
-          "options": {
-            "protractorConfig": "e2e/protractor.conf.js",
-            "devServerTarget": "vocabulary-front-end:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "vocabulary-front-end:serve:production"
-            }
           }
         }
       }
@@ -132,6 +115,7 @@
   },
   "defaultProject": "vocabulary-front-end",
   "cli": {
-    "analytics": "3d8e83bf-ab84-45e8-bca9-7060a0f3ed3a"
+    "analytics": "3d8e83bf-ab84-45e8-bca9-7060a0f3ed3a",
+    "defaultCollection": "@angular-eslint/schematics"
   }
 }

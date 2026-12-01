@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { QuizService } from '../quiz-service.service';
 
@@ -7,7 +7,7 @@ import { QuizService } from '../quiz-service.service';
   templateUrl: './feedback.component.html',
   styleUrls: ['./feedback.component.css']
 })
-export class FeedbackComponent implements OnInit {
+export class FeedbackComponent {
 
   title = 'Contact and newsletter';
   formGroup: FormGroup;
@@ -49,10 +49,6 @@ export class FeedbackComponent implements OnInit {
           + 'The backend server may also be down.';
       }
     );
-  }
-
-  ngOnInit(): void {
-
   }
 
 }
