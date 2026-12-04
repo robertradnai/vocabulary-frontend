@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken } from '@angular/core';
 
 import { BehaviorSubject } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import { QuizService } from './quiz-service.service';
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
@@ -40,18 +41,11 @@ export class AuthService {
     // clientId: 'server.code',
     clientId: environment.oauthClientId,
 
-    // Just needed if your auth server demands a secret. In general, this
-    // is a sign that the auth server is not configured with SPAs in mind
-    // and it might not enforce further best practices vital for security
-    // such applications.
-    // dummyClientSecret: 'secret',
-
-    responseType: 'token',
-
-    // set the scope for the permissions the client should request
-    // The first four are defined by OIDC.
-    // Important: Request offline_access to get a refresh token
-    // The api scope is a usecase specific one
+    // Authorization code flow with PKCE; the app client has no secret. Without
+    // useSilentRefresh the library refreshes with the refresh token, which
+    // Cognito issues automatically (requesting offline_access would be rejected).
+    responseType: 'code',
+    scope: 'openid profile',
 
     showDebugInformation: environment.oauthShowDebugInformation,
 
@@ -61,6 +55,14 @@ export class AuthService {
 
   public init(): void {
     this.oauthService.configure(this.authCodeFlowConfig);
+    this.oauthService.setupAutomaticSilentRefresh();
+    this.oauthService.events.pipe(filter(event => event.type === 'token_refresh_error')).subscribe(() => {
+      // The refresh token is no longer valid: drop the tokens, no redirect (Cognito has no end_session_endpoint).
+      if (this.user$.value && !this.user$.value.isGuest) {
+        this.oauthService.logOut(true);
+        this.user$.next(null);
+      }
+    });
     console.log('init - starting login');
     this.oauthService.loadDiscoveryDocumentAndTryLogin().then(() => {
       const claims = this.oauthService.getIdentityClaims();

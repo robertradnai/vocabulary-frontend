@@ -1,5 +1,6 @@
+import { Subject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
-import { OAuthService } from 'angular-oauth2-oidc';
+import { OAuthEvent, OAuthService } from 'angular-oauth2-oidc';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, User } from './auth.service';
 
@@ -9,7 +10,8 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     oauthService = jasmine.createSpyObj<OAuthService>('OAuthService',
-      ['configure', 'loadDiscoveryDocumentAndTryLogin', 'getIdentityClaims', 'initLoginFlow', 'logOut']);
+      ['configure', 'loadDiscoveryDocumentAndTryLogin', 'getIdentityClaims', 'initLoginFlow', 'logOut',
+       'setupAutomaticSilentRefresh'], { events: new Subject<OAuthEvent>().asObservable() });
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [{ provide: OAuthService, useValue: oauthService }],

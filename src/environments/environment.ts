@@ -5,9 +5,9 @@
 export const environment = {
   production: false,
   build_type: 'local_test',
-  oauthIssuer: 'https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_1Nc1U9zKv',
+  oauthIssuer: 'https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_qeZgk8OhE',
   oauthRedirectUri: window.location.origin,
-  oauthClientId: '3lmlqb5mlp21etl4n20lj37j39',
+  oauthClientId: '6efqb7ohe8c27ebfc76gn6gcmh',
   oauthShowDebugInformation: true,
   guestLogin: true
 };
