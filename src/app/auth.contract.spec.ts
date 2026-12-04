@@ -5,7 +5,8 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { MemoryStorage, OAuthModule, OAuthService, OAuthStorage } from 'angular-oauth2-oidc';
+import { AuthConfig, MemoryStorage, OAuthErrorEvent, OAuthEvent, OAuthModule, OAuthService, OAuthStorage } from 'angular-oauth2-oidc';
+import { Subject } from 'rxjs';
 import { AuthService, GUEST_LOGIN, User } from './auth.service';
 import { AppRoutingModule } from './app-routing.module';
 import { httpInterceptorProviders } from './http-interceptors';
@@ -47,12 +48,14 @@ describe('auth contract', () => {
     let oauthService: jasmine.SpyObj<OAuthService>;
     let service: AuthService;
     let http: HttpTestingController;
+    let oauthEvents: Subject<OAuthEvent>;
 
     beforeEach(() => {
+      oauthEvents = new Subject<OAuthEvent>();
       oauthService = jasmine.createSpyObj<OAuthService>('OAuthService', [
         'configure', 'loadDiscoveryDocumentAndTryLogin', 'getIdentityClaims', 'initLoginFlow', 'logOut',
-        'hasValidIdToken', 'hasValidAccessToken', 'getAccessToken',
-      ]);
+        'hasValidIdToken', 'hasValidAccessToken', 'getAccessToken', 'setupAutomaticSilentRefresh',
+      ], { events: oauthEvents.asObservable() });
       oauthService.hasValidIdToken.and.returnValue(false);
       oauthService.hasValidAccessToken.and.returnValue(false);
       oauthService.getAccessToken.and.returnValue(null);
@@ -124,6 +127,42 @@ describe('auth contract', () => {
       await settle();
 
       expect(localStorage.getItem(GUEST_TOKEN_KEY)).toBeNull();
+      expect(service.user$.value).toBeNull();
+    });
+
+    it('FE-AUTH-12: the login library is configured with responseType code, PKCE, no client secret and no silent refresh, ' +
+      'and automatic refresh is set up', async () => {
+      oauthService.loadDiscoveryDocumentAndTryLogin.and.returnValue(Promise.resolve(false));
+      oauthService.getIdentityClaims.and.returnValue(null);
+
+      await start();
+
+      expect(oauthService.configure).toHaveBeenCalled();
+      const config: AuthConfig = oauthService.configure.calls.mostRecent().args[0];
+      expect(config.responseType).toBe('code');
+      // PKCE: the library uses it with the code flow unless it is disabled.
+      expect(config.disablePKCE).not.toBe(true);
+      expect(config.dummyClientSecret).toBeUndefined();
+      const secretFields = Object.keys(config).filter(key => /secret/i.test(key) && (config as Record<string, unknown>)[key] !== undefined);
+      expect(secretFields).toEqual([]);
+      expect(config.useSilentRefresh).toBeUndefined();
+      expect(oauthService.setupAutomaticSilentRefresh).toHaveBeenCalled();
+    });
+
+    it('FE-AUTH-13: a token_refresh_error of the logged-in alice drops the Cognito tokens without redirect and sets the ' +
+      'current user to null', async () => {
+      oauthService.loadDiscoveryDocumentAndTryLogin.and.returnValue(Promise.resolve(true));
+      oauthService.getIdentityClaims.and.returnValue({ 'cognito:username': 'alice' });
+      expect(await start()).toEqual({ username: 'alice' });
+
+      oauthEvents.next(new OAuthErrorEvent('token_refresh_error', { error: 'invalid_grant' }));
+      await settle();
+
+      // logOut(noRedirectToLogoutUrl = true) removes the tokens without redirecting to the logout URL.
+      // Every logout call must skip the redirect.
+      const logOutCalls = oauthService.logOut.calls.allArgs();
+      expect(logOutCalls.length).toBeGreaterThan(0, 'logOut called');
+      expect(logOutCalls.every(args => args[0] === true)).toBe(true, 'logOut called only with noRedirectToLogoutUrl = true');
       expect(service.user$.value).toBeNull();
     });
   });

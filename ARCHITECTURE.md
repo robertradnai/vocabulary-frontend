@@ -12,13 +12,15 @@ flashcards and multiple-choice questions.
   server's `src/proxy.conf.json` and nginx in the image strip the prefix and
   forward to the server). Endpoints and payloads: `vocabulary-srv/ARCHITECTURE.md`,
   "Interfaces to other repos".
-  **AWS Cognito** for login (OAuth implicit flow with `angular-oauth2-oidc`).
+  **AWS Cognito** for login (OAuth authorization code flow with PKCE and
+  refresh tokens, no client secret, with `angular-oauth2-oidc`).
   In the default configuration (`ng serve`, local stack) also a guest login
   through the server (`/auth/register-guest`); the publicly deployed
   `development` and `production` builds don't offer it (Q78).
 - Used by: the learner's browser. In production it is served by nginx from
   the Docker image (vocabulary-config deploys it).
-- Build configurations: default (`environment.ts`, local Cognito pool),
+- Build configurations: default (`environment.ts`, development Cognito
+  pool, redirect to the local address),
   `production` and `development` (`environment.prod.ts`,
   `environment.develop.ts`), each with its Cognito issuer, client id and
   redirect URI, and the flag `guestLogin` (on only in the default
@@ -110,6 +112,8 @@ login completes.
 | FE-AUTH-9 | stored guest token `g1` | a request carrying it gets 401 | the token is removed; the current user becomes `null`; the app navigates to `''` |
 | FE-AUTH-10 | stored guest token `g1` | a Cognito login completes with `cognito:username` = `alice` | the token is removed; the current user is `{username: "alice"}`; requests carry the Cognito access token |
 | FE-AUTH-11 | the current user is `{username: "guest", isGuest: true}` | logout | the token is removed; the current user becomes `null` |
+| FE-AUTH-12 | — | the auth service configures the login library | the configuration passed to it has `responseType: 'code'`, no client secret and `useSilentRefresh` not set (so the library refreshes with the refresh token, using PKCE), and `setupAutomaticSilentRefresh()` is called |
+| FE-AUTH-13 | the user `alice` is logged in with Cognito | the login library emits a `token_refresh_error` event | the Cognito tokens are dropped (the library's logout without redirect); the current user becomes `null` |
 
 ## shell
 
@@ -170,3 +174,9 @@ None.
   Q39).
 - Dependency rules are allow-lists ("Allowed internal", "Allowed external"):
   anything not listed is forbidden (Q45, approved 2026-11-30).
+- Login uses the authorization code flow with PKCE instead of the implicit
+  flow; it uses new Cognito app clients without a client secret, because
+  an existing client's secret can't be removed (Q52 revised, 2026-12-04).
+- No local Cognito user pool: local tests use guest login; the default
+  build logs in against the development pool, whose app client also
+  accepts `http://localhost:4200` as redirect (Q84, 2026-12-04).
