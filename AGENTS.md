@@ -22,7 +22,7 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 - `auth.service.ts` (`AuthService`, OAuth/OIDC login against Cognito via angular-oauth2-oidc and guest login, exposes `user$`; `GUEST_LOGIN` token for the environment's `guestLogin` flag), `auth.guard.service.ts` (`AuthGuard`), `http-interceptors/` (adds the access token or the guest token, ends the guest session on 401).
 - `word-list-choice/`: `WordListChoiceComponent`, lists shared and user word lists (route `''`).
 - `quiz/`: `QuizComponent`, runs a quiz round (route `quiz`); without a chosen word list it navigates to `''`.
-- `feedback/`, `about/`: legacy `FeedbackComponent` and `AboutComponent`; no contract, no new users.
+- `about/`: legacy `AboutComponent`; no contract, no new users.
 - `environments/`: `environment.ts` (default), `environment.develop.ts`, `environment.prod.ts` (OAuth settings, build type, `guestLogin`: true only in `environment.ts`).
 
 ## Conventions

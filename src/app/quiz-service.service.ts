@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
@@ -32,44 +32,21 @@ export class QuizService {
       .pipe(map(res => res.token));
   }
 
-  postCloneWordList(availableWordListId: number): Observable<any> {
-    const params = new HttpParams()
-      .set('availableWordListId', availableWordListId.toString());
-    return this.http.post<any>('/api/vocabulary/clone-word-list', null, {params});
+  postCloneWordList(sharedListId: number): Observable<any> {
+    return this.http.post<any>('/api/vocabulary/user-lists', { sharedListId });
   }
 
-  getPickedQuestion(wordListId: number, quizStrategy?: string): Observable<PickQuestionsResponse> {
-    const params = new HttpParams()
-      .set('userWordListId', wordListId.toString())
-      .set('wordPickStrategy', quizStrategy);
-
-    const headers: HttpHeaders = new HttpHeaders();
-    const options = { params, headers };
-    const url = '/api/vocabulary/pick-question';
-    return this.http.get<PickQuestionsResponse>(url, options)
+  getPickedQuestion(userWordListId: number): Observable<PickQuestionsResponse> {
+    const url = `/api/vocabulary/user-lists/${userWordListId}/quiz`;
+    return this.http.get<PickQuestionsResponse>(url)
       .pipe(tap(res => console.log(`${url} response: ${JSON.stringify(res)}`)));
   }
 
-  postAnswerQuestion(wordListId: number, answers: any): Observable<any> {
-
-    const url = '/api/vocabulary/answer-question';
-    const params = new HttpParams()
-      .set('userWordListId', wordListId.toString());
-    const headers: HttpHeaders = new HttpHeaders();
-    const options = { params, headers };
-
+  postAnswerQuestion(userWordListId: number, answers: any): Observable<any> {
+    const url = `/api/vocabulary/user-lists/${userWordListId}/answers`;
     console.log('Sending answers: ' + JSON.stringify(answers));
-
-    return this.http.post(url, {answers} , options)
-    .pipe(tap(res => console.log(`${url} response: ${JSON.stringify(res)}`)));
-  }
-
-
-  submitFeedback(formData: FormData): Observable<any> {
-    // const headers = new HttpHeaders({ 'enctype': 'multipart/form-data' });
-    const options = { params: null, headers: null };
-
-    return this.http.post('/api/vocabulary/feedback-or-subscribe', formData, options);
+    return this.http.post(url, { answers })
+      .pipe(tap(res => console.log(`${url} response: ${JSON.stringify(res)}`)));
   }
 
   // Local storage functions

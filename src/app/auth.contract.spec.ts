@@ -213,7 +213,7 @@ describe('auth contract', () => {
     it('FE-AUTH-3: with access token t1 every /api request carries Authorization: Bearer t1', async () => {
       configure('t1');
 
-      for (const url of ['/api/vocabulary/user-lists', '/api/vocabulary/answer-question', '/api/other']) {
+      for (const url of ['/api/vocabulary/user-lists', '/api/vocabulary/user-lists/7/answers', '/api/other']) {
         expect(await authorizationOf(url)).toBe('Bearer t1', url);
       }
       http.verify();
@@ -223,7 +223,7 @@ describe('auth contract', () => {
       localStorage.setItem(GUEST_TOKEN_KEY, 'g1');
       configure(null);
 
-      for (const url of ['/api/vocabulary/user-lists', '/api/vocabulary/answer-question', '/api/other']) {
+      for (const url of ['/api/vocabulary/user-lists', '/api/vocabulary/user-lists/7/answers', '/api/other']) {
         client.get(url).subscribe();
         await settle();
         const req = http.expectOne(url);

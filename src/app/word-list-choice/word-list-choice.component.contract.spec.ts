@@ -9,7 +9,7 @@ import { SharedListsResponse, UserListsResponse } from '../models';
 // QuizService methods that call the server.
 const SERVER_CALLS: (keyof QuizService)[] = [
   'getAvailableWordLists', 'getUserWordLists', 'registerGuest', 'postCloneWordList',
-  'getPickedQuestion', 'postAnswerQuestion', 'submitFeedback',
+  'getPickedQuestion', 'postAnswerQuestion',
 ];
 
 const ownList: UserListsResponse = {

@@ -30,19 +30,26 @@ describe('QuizService', () => {
     req.flush([]);
   });
 
-  it('getPickedQuestion() sends the word list and the strategy as query parameters', () => {
-    service.getPickedQuestion(7, 'dummy').subscribe();
-    const req = http.expectOne(r => r.url === '/api/vocabulary/pick-question');
-    expect(req.request.params.get('userWordListId')).toBe('7');
-    expect(req.request.params.get('wordPickStrategy')).toBe('dummy');
+  it('postCloneWordList() posts the shared list id to /api/vocabulary/user-lists', () => {
+    service.postCloneWordList(5).subscribe();
+    const req = http.expectOne('/api/vocabulary/user-lists');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ sharedListId: 5 });
+    req.flush({});
+  });
+
+  it('getPickedQuestion() requests the quiz round of the user list, without query parameters', () => {
+    service.getPickedQuestion(7).subscribe();
+    const req = http.expectOne('/api/vocabulary/user-lists/7/quiz');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual([]);
     req.flush({ quizList: [] });
   });
 
-  it('postAnswerQuestion() posts the answers', () => {
+  it('postAnswerQuestion() posts the answers to the user list', () => {
     service.postAnswerQuestion(7, { 1: true }).subscribe();
-    const req = http.expectOne(r => r.url === '/api/vocabulary/answer-question');
+    const req = http.expectOne('/api/vocabulary/user-lists/7/answers');
     expect(req.request.method).toBe('POST');
-    expect(req.request.params.get('userWordListId')).toBe('7');
     expect(req.request.body).toEqual({ answers: { 1: true } });
     req.flush({});
   });

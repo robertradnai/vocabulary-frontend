@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { PickQuestionsResponse, QuizDialogState, SharedListsResponse, QuizEntry } from '../models';
 import { QuizService } from '../quiz-service.service';
 
-const quizStrategy = 'dummy';
 
 @Component({
   selector: 'app-quiz',
@@ -62,10 +61,8 @@ export class QuizComponent implements OnInit {
       // A word list has been chosen
       this.nextButtonLabel = 'Loading...';
       // Fetch a batch of questions
-      this.quizService.getPickedQuestion(
-        this.chosenWordList.userWordListId,
-        quizStrategy
-      ).toPromise().then(resPickedQuestions => {
+      this.quizService.getPickedQuestion(this.chosenWordList.userWordListId)
+        .toPromise().then(resPickedQuestions => {
         this.pickedQuestionsResponse = resPickedQuestions;
         // this.quizBatch = resPickedQuestions.quizList;
         this.answers = new Map();

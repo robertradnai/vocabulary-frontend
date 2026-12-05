@@ -32,7 +32,7 @@ describe('QuizComponent', () => {
     await fixture.whenStable();
 
     expect(fixture.componentInstance).toBeTruthy();
-    expect(quizService.getPickedQuestion).toHaveBeenCalledWith(3, 'dummy');
+    expect(quizService.getPickedQuestion).toHaveBeenCalledWith(3);
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
