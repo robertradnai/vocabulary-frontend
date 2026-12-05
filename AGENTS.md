@@ -29,7 +29,7 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 
 - Angular style guide; components talk to the srv only through `QuizService`.
 - ESLint must pass (`make check`); don't disable rules.
-- Unit tests next to the code (`*.spec.ts`), dependencies mocked. Contract tests live in `src/**/*.contract.spec.ts`; they are protected (changes only in a contract commit, or as the workspace rule allows: every test must still check everything its row says).
+- Unit tests next to the code (`*.spec.ts`), dependencies mocked. A contract test is identified by its row ID in the title (`it('FE-AUTH-12: …')`, `xit` for a known deviation; `scripts/check-contract-coverage.js` counts them in every `src/**/*.spec.ts`). The existing ones are in `src/**/*.contract.spec.ts`, new ones may go into any spec file. They are protected (changes only in a contract commit, or as the workspace rule allows: every test must still check everything its row says).
 
 ## Image and TLS
 

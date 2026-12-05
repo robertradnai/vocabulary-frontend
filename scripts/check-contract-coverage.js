@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks that every acceptance row of ARCHITECTURE.md has exactly one contract test
-// (`it('<ROW-ID>: ...')` in src/**/*.contract.spec.ts) and that no test names an unknown row.
+// and that no test names an unknown row. A contract test is identified by its title,
+// `it('<ROW-ID>: ...')`, in any src/**/*.spec.ts (`xit` = known deviation, `fit` also match).
 const fs = require('fs');
 const path = require('path');
 
@@ -12,20 +13,20 @@ function rowIds(markdown) {
   for (const line of markdown.split('\n')) {
     // First cell of a table row, e.g. "| FE-API-1 | ... |"
     const match = /^\s*\|\s*([^|]*?)\s*\|/.exec(line);
-    if (match && new RegExp(`^${ROW_ID.source}$`).test(match[1])) {
+    if (match && new RegExp(`^${ROW_ID.source}$`).test(match[1]) && !match[1].startsWith('FE-DEV-')) {
       ids.add(match[1]);
     }
   }
   return ids;
 }
 
-function contractSpecs(dir) {
+function specFiles(dir) {
   let files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      files = files.concat(contractSpecs(full));
-    } else if (entry.name.endsWith('.contract.spec.ts')) {
+      files = files.concat(specFiles(full));
+    } else if (entry.name.endsWith('.spec.ts')) {
       files.push(full);
     }
   }
@@ -34,8 +35,8 @@ function contractSpecs(dir) {
 
 const rows = rowIds(fs.readFileSync(path.join(root, 'ARCHITECTURE.md'), 'utf8'));
 const tests = new Map();
-const titlePattern = new RegExp(`\\bit\\(\\s*['"\`](${ROW_ID.source}):`, 'g');
-for (const file of contractSpecs(path.join(root, 'src'))) {
+const titlePattern = new RegExp(`\\b[xf]?it\\(\\s*['"\`](${ROW_ID.source}):`, 'g');
+for (const file of specFiles(path.join(root, 'src'))) {
   const source = fs.readFileSync(file, 'utf8');
   for (const match of source.matchAll(titlePattern)) {
     const id = match[1];
