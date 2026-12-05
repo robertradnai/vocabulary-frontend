@@ -21,7 +21,7 @@
  *                     src/version.ts
  *   word-list-choice  src/app/word-list-choice/
  *   quiz              src/app/quiz/
- *   legacy            src/app/feedback/, src/app/about/
+ *   legacy            src/app/about/
  *   environments      src/environments/*.ts
  *
  * Technical notes, no allowances beyond the table are needed:
@@ -42,13 +42,12 @@ const SHELL =
   '^src/app/(app\\.component\\.[^/]*|app-routing\\.module\\.ts|app\\.module\\.ts)$|^src/(main|polyfills|version)\\.ts$';
 const WORD_LIST_CHOICE = '^src/app/word-list-choice/';
 const QUIZ = '^src/app/quiz/';
-const LEGACY = '^src/app/(feedback|about)/';
+const LEGACY = '^src/app/about/';
 const ENVIRONMENTS = '^src/environments/[^/]*\\.ts$';
 
 // Packages.
 const CORE = pkg('@angular/core');
 const ROUTER = pkg('@angular/router');
-const FORMS = pkg('@angular/forms');
 // '@angular/common/http' resolves to node_modules/@angular/common/fesm20NN/http.mjs
 // (through the package's "exports"; NN depends on the Angular version);
 // '@angular/common' itself to fesm20NN/common.mjs.
@@ -96,7 +95,6 @@ module.exports = {
           ENVIRONMENTS,
           CORE,
           ROUTER,
-          FORMS,
           pkg('@angular/platform-browser'),
           pkg('@angular/platform-browser-dynamic'),
           OAUTH,
@@ -112,7 +110,7 @@ module.exports = {
 
     allow('word-list-choice', WORD_LIST_CHOICE, [API_CLIENT, AUTH], [CORE, ROUTER]),
     allow('quiz', QUIZ, [API_CLIENT], [CORE, ROUTER]),
-    allow('legacy', LEGACY, [API_CLIENT], [CORE, FORMS]),
+    allow('legacy', LEGACY, [], [CORE]),
     // environments: nothing allowed, hence no rule.
   ],
   options: {

@@ -38,7 +38,7 @@ export class QuizService {
     return this.http.post<any>('/api/vocabulary/clone-word-list', null, {params});
   }
 
-  getPickedQuestion(wordListId: number, quizStrategy: string): Observable<PickQuestionsResponse> {
+  getPickedQuestion(wordListId: number, quizStrategy?: string): Observable<PickQuestionsResponse> {
     const params = new HttpParams()
       .set('userWordListId', wordListId.toString())
       .set('wordPickStrategy', quizStrategy);

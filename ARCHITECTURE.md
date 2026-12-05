@@ -36,7 +36,7 @@ flashcards and multiple-choice questions.
 | shell | `src/app/app.component.*`, `src/app/app-routing.module.ts`, `src/app/app.module.ts` | Page frame with login/logout, routes |
 | word-list-choice | `src/app/word-list-choice/` | Start page: shows the user's and the shared word lists; choosing one opens the quiz |
 | quiz | `src/app/quiz/` | One quiz round after another for the chosen list |
-| legacy | `src/app/feedback/`, `src/app/about/` | Not routed; no contract |
+| legacy | `src/app/about/` | Not routed; no contract |
 
 Dependency rules (allow-list: a component may use only what its row lists;
 anything not listed is forbidden; test files `*.spec.ts` are not covered):
@@ -45,10 +45,10 @@ anything not listed is forbidden; test files `*.spec.ts` are not covered):
 |---|---|---|
 | api-client | — | `@angular/core`, `@angular/common/http`, `rxjs` |
 | auth | environments, api-client | `@angular/core`, `@angular/router`, `@angular/common/http` (interceptors: registration and its own interceptor for the guest token and 401 handling), `angular-oauth2-oidc`, `rxjs` |
-| shell | auth, word-list-choice, quiz, environments | `@angular/core`, `@angular/router`, `@angular/forms`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/common/http` (module registration in `app.module.ts` only), `angular-oauth2-oidc`, `zone.js` |
+| shell | auth, word-list-choice, quiz, environments | `@angular/core`, `@angular/router`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/common/http` (module registration in `app.module.ts` only), `angular-oauth2-oidc`, `zone.js` |
 | word-list-choice | api-client, auth | `@angular/core`, `@angular/router` |
 | quiz | api-client | `@angular/core`, `@angular/router` |
-| legacy | api-client | `@angular/core`, `@angular/forms` |
+| legacy | — | `@angular/core` |
 | environments | — | — |
 
 Browser APIs such as `localStorage` aren't imports and aren't listed; only
@@ -68,11 +68,10 @@ a valid Cognito ID token or a stored guest token (otherwise back to `''`).
 |---|---|---|
 | GET | `/shared-lists` | — |
 | GET | `/user-lists` | — |
-| POST | `/clone-word-list` | query `availableWordListId`, no body |
-| GET | `/pick-question` | query `userWordListId`, `wordPickStrategy=dummy` |
-| POST | `/answer-question` | query `userWordListId`, body `{"answers": {"<rowKey>": true/false}}` |
+| POST | `/user-lists` | body `{"sharedListId": <id>}` (clone) |
+| GET | `/user-lists/<id>/quiz` | — |
+| POST | `/user-lists/<id>/answers` | body `{"answers": {"<rowKey>": true/false}}` |
 | POST | `/auth/register-guest` | no body (called by auth for a guest login) |
-| POST | `/feedback-or-subscribe` | legacy only |
 
 Every call to a URL starting with `/api` carries `Authorization: Bearer
 <token>`: the Cognito access token when logged in with Cognito, otherwise the
@@ -90,9 +89,9 @@ login completes.
 |---|---|---|---|
 | FE-API-1 | — | the shared lists are requested | one `GET /api/vocabulary/shared-lists` |
 | FE-API-2 | — | the user's lists are requested | one `GET /api/vocabulary/user-lists` |
-| FE-API-3 | — | shared list 5 is cloned | one `POST /api/vocabulary/clone-word-list?availableWordListId=5` with an empty body |
-| FE-API-4 | — | a quiz round for user list 7 is requested | one `GET /api/vocabulary/pick-question?userWordListId=7&wordPickStrategy=dummy` |
-| FE-API-5 | — | answers `{0: true, 3: false}` for user list 7 are sent | one `POST /api/vocabulary/answer-question?userWordListId=7` with body `{"answers": {"0": true, "3": false}}` |
+| FE-API-3 | — | shared list 5 is cloned | one `POST /api/vocabulary/user-lists` with body `{"sharedListId": 5}`; the returned user list is handed back, whether the server answers 201 or 200 |
+| FE-API-4 | — | a quiz round for user list 7 is requested | one `GET /api/vocabulary/user-lists/7/quiz` |
+| FE-API-5 | — | answers `{0: true, 3: false}` for user list 7 are sent | one `POST /api/vocabulary/user-lists/7/answers` with body `{"answers": {"0": true, "3": false}}` |
 | FE-API-6 | nothing stored | the chosen list is read | `null` |
 | FE-API-7 | a list was stored as chosen | the chosen list is read | an equal object, read from `localStorage["chosenWordList"]` |
 | FE-API-8 | — | a guest login is requested | one `POST /api/vocabulary/auth/register-guest` with an empty body; the returned `token` is handed back |
@@ -157,8 +156,8 @@ None.
 
 ## Legacy
 
-- `FeedbackComponent`, `AboutComponent`: not routed, no contract; no
-  component may start using them.
+- `AboutComponent`: not routed, no contract; no component may start using
+  it. `FeedbackComponent` and its server call were removed (Q96).
 
 ## Decisions
 
@@ -170,8 +169,8 @@ None.
   `development` and `production` builds; the guest token is kept in
   `localStorage` by auth; a Cognito login replaces it (Q59, Q61, Q62, Q78,
   approved 2026-11-30).
-- `wordPickStrategy` is always sent as `dummy`; the server ignores it (Q37,
-  Q39).
+- The server's paths are resource-style (`/user-lists/<id>/quiz`, …; Q88–Q90,
+  approved 2026-12-05); the front end no longer sends `wordPickStrategy`.
 - Dependency rules are allow-lists ("Allowed internal", "Allowed external"):
   anything not listed is forbidden (Q45, approved 2026-11-30).
 - Login uses the authorization code flow with PKCE instead of the implicit
