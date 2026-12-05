@@ -33,4 +33,4 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 
 ## Image and TLS
 
-nginx serves plain HTTP on port 80 by default (`nginx.conf`). If `nginx-selfsigned.crt` and `.key` are mounted into `/httpscertificate`, `40-select-nginx-conf.sh` switches to `nginx-tls.conf` (TLS on 443). The key pair is gitignored (`httpscertificate/`) and not copied into the image (`.dockerignore`); `vocabulary-config/deploy.sh` mounts it in production.
+nginx serves plain HTTP on port 80 by default (`docker/nginx.conf`). If `nginx-selfsigned.crt` and `.key` are mounted into `/httpscertificate`, `docker/40-select-nginx-conf.sh` switches to `docker/nginx-tls.conf` (TLS on 443). The key pair is gitignored (`httpscertificate/`) and not copied into the image (`.dockerignore`); `vocabulary-config/deploy.sh` mounts it in production.
