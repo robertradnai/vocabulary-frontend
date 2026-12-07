@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { OAuthEvent, OAuthService } from 'angular-oauth2-oidc';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, User } from './auth.service';
+import { APP_CONFIG } from './app-config';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -14,7 +15,14 @@ describe('AuthService', () => {
        'setupAutomaticSilentRefresh'], { events: new Subject<OAuthEvent>().asObservable() });
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      providers: [{ provide: OAuthService, useValue: oauthService }],
+      providers: [
+        { provide: OAuthService, useValue: oauthService },
+        {
+          provide: APP_CONFIG,
+          useValue: { oauthIssuer: 'https://issuer.example', oauthClientId: 'c1', guestLogin: true,
+            oauthRedirectUri: 'https://host.example/', oauthShowDebugInformation: false },
+        },
+      ],
     });
     service = TestBed.inject(AuthService);
   });

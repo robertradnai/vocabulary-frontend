@@ -19,19 +19,9 @@ jobs:
           make setup
           make check
 
-      - name: Extract branch name
-        # https://stackoverflow.com/questions/58033366/how-to-get-current-branch-within-github-actions
-        shell: bash
-        run: echo "##[set-output name=branch;]$(echo ${GITHUB_REF#refs/heads/})"
-        id: extract_branch
-      
       - name: build Docker image
-        run: |
-          case ${{ steps.extract_branch.outputs.branch }} in
-            develop) CONFIGURATION=development ;;
-            main) CONFIGURATION=production ;;
-          esac
-          make build CONFIGURATION=${CONFIGURATION}
+        # One image for every branch; each environment mounts its config.json.
+        run: make build
 
       - name: publish Docker image
         env:

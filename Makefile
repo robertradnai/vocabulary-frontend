@@ -13,8 +13,6 @@ NODE = $(NODE_ENV_CMD) &&
 CHROME_BIN ?= $(shell for b in chromium chromium-browser google-chrome google-chrome-stable /snap/bin/chromium; do command -v $$b && break; done)
 export CHROME_BIN
 
-# Empty CONFIGURATION builds the default configuration (the config stack does).
-CONFIGURATION ?= production
 IMAGE ?= vocabulary_front_end
 FRONT_END_VERSION ?= 0.1.0-SNAPSHOT
 export FRONT_END_VERSION
@@ -42,7 +40,7 @@ update_version:
 	$(NODE) npm run update-version
 
 build: update_version
-	docker build -t $(IMAGE) --build-arg NODE_VERSION=$$(cat .nvmrc) --build-arg CONFIGURATION=${CONFIGURATION} .
+	docker build -t $(IMAGE) --build-arg NODE_VERSION=$$(cat .nvmrc) .
 
 run_container: build
 	docker network create -d bridge vocabulary || :

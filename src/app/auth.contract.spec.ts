@@ -8,12 +8,21 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { AuthConfig, MemoryStorage, OAuthErrorEvent, OAuthEvent, OAuthModule, OAuthService, OAuthStorage } from 'angular-oauth2-oidc';
 import { Subject } from 'rxjs';
 import { AuthService, GUEST_LOGIN, User } from './auth.service';
+import { APP_CONFIG, AppConfig } from './app-config';
 import { AppRoutingModule } from './app-routing.module';
 import { httpInterceptorProviders } from './http-interceptors';
 import { QuizService } from './quiz-service.service';
 
 const GUEST_TOKEN_KEY = 'guestToken';
 const GUEST: User = { username: 'guest', isGuest: true };
+// The values of config.json that AuthService needs; their effect is FE-CFG-1/2.
+const CONFIG: AppConfig = {
+  oauthIssuer: 'https://issuer.example',
+  oauthClientId: 'c1',
+  guestLogin: true,
+  oauthRedirectUri: 'https://host.example/',
+  oauthShowDebugInformation: false,
+};
 
 // Lets pending promises, timers (the OAuth interceptor waits with a zero timeout) and navigations finish.
 async function settle(): Promise<void> {
@@ -64,6 +73,7 @@ describe('auth contract', () => {
         providers: [
           { provide: OAuthService, useValue: oauthService },
           { provide: GUEST_LOGIN, useValue: true },
+          { provide: APP_CONFIG, useValue: CONFIG },
         ],
       });
       service = TestBed.inject(AuthService);
@@ -193,6 +203,7 @@ describe('auth contract', () => {
           httpInterceptorProviders,
           { provide: OAuthStorage, useValue: storage },
           { provide: GUEST_LOGIN, useValue: true },
+          { provide: APP_CONFIG, useValue: CONFIG },
         ],
       });
       client = TestBed.inject(HttpClient);

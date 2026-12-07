@@ -1,5 +1,6 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule, NgModuleRef } from '@angular/core';
+import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
+import { NgModule, NgModuleRef, provideZoneChangeDetection } from '@angular/core';
 import { HttpClientModule } from '@angular/common/http';
 
 
@@ -10,7 +11,7 @@ import { QuizComponent } from './quiz/quiz.component';
 import { WordListChoiceComponent } from './word-list-choice/word-list-choice.component';
 import { OAuthModule } from 'angular-oauth2-oidc';
 import { GUEST_LOGIN } from './auth.service';
-import { environment } from 'src/environments/environment';
+import { APP_CONFIG, AppConfig, loadAppConfig } from './app-config';
 
 
 @NgModule({
@@ -31,7 +32,10 @@ import { environment } from 'src/environments/environment';
       }
     })
   ],
-  providers: [httpInterceptorProviders, { provide: GUEST_LOGIN, useValue: environment.guestLogin }],
+  providers: [
+    httpInterceptorProviders,
+    { provide: GUEST_LOGIN, useFactory: (config: AppConfig): boolean => config.guestLogin, deps: [APP_CONFIG] },
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule { }
@@ -41,6 +45,21 @@ export class AppModule { }
  * bootstraps `AppModule` with its values; otherwise shows the error of FE-CFG-3 and starts nothing.
  * Resolves with the started module, or `null` when the configuration is invalid.
  */
-export function startApp(): Promise<NgModuleRef<AppModule> | null> {
-  throw new Error('not implemented');
+export async function startApp(): Promise<NgModuleRef<AppModule> | null> {
+  const config = await loadAppConfig();
+  if (config === null) {
+    showConfigError();
+    return null;
+  }
+  return platformBrowserDynamic().bootstrapModule(AppModule, {
+    applicationProviders: [provideZoneChangeDetection(), { provide: APP_CONFIG, useValue: config }],
+  });
+}
+
+// Shown instead of the app; plain DOM, because without a configuration there is no app to render it.
+function showConfigError(): void {
+  const message = document.createElement('p');
+  message.setAttribute('role', 'alert');
+  message.textContent = 'The app could not start: its configuration (config.json) is missing or invalid.';
+  (document.querySelector('app-root') ?? document.body).appendChild(message);
 }

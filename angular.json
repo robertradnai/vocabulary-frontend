@@ -30,12 +30,6 @@
           },
           "configurations": {
             "production": {
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.prod.ts"
-                }
-              ],
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
@@ -57,14 +51,24 @@
               ]
             },
             "development": {
-              "fileReplacements": [
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true,
+              "vendorChunk": true,
+              "buildOptimizer": false,
+              "assets": [
+                "src/favicon.ico",
+                "src/assets",
                 {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.develop.ts"
+                  "glob": "config.json",
+                  "input": "src/dev-server",
+                  "output": "/"
                 }
               ]
             }
-          }
+          },
+          "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
@@ -75,8 +79,12 @@
           "configurations": {
             "production": {
               "buildTarget": "vocabulary-front-end:build:production"
+            },
+            "development": {
+              "buildTarget": "vocabulary-front-end:build:development"
             }
-          }
+          },
+          "defaultConfiguration": "development"
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",

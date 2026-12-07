@@ -8,8 +8,8 @@ All targets load nvm themselves (Node from `.nvmrc`, 22; Angular 21 needs Node 2
 
 - `make setup`: `npm ci`.
 - `make check`: ESLint 8 (`ng lint`, angular-eslint 21, typescript-eslint 7, `.eslintrc.json`), contract coverage check, dependency rules (`npm run depcheck`, dependency-cruiser, `.dependency-cruiser.js`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
-- `make run`: `ng serve` on http://localhost:4200. `proxy.conf.json` (`src/`) sends everything under `/api/vocabulary/` to the srv at `127.0.0.1:5000` (path prefix stripped); start the srv first.
-- `make build`: Docker image `$(IMAGE)` (default `vocabulary_front_end`), `CONFIGURATION` defaults to `production`; `make build CONFIGURATION= IMAGE=vocabulary_front_end:local` builds the default configuration (with the guest-login button), which is what `vocabulary-config`'s stack uses. `make publish` (CI only) tags and pushes it.
+- `make run`: `ng serve` on http://localhost:4200 (Angular `development` configuration; serves `src/dev-server/config.json` as `config.json`: development Cognito pool, guest login on). `proxy.conf.json` (`src/`) sends everything under `/api/vocabulary/` to the srv at `127.0.0.1:5000` (path prefix stripped); start the srv first.
+- `make build`: Docker image `$(IMAGE)` (default `vocabulary_front_end`), always the Angular `production` build. It is the same image for every environment and contains no `config.json`; each environment mounts its own (vocabulary-config: `make build IMAGE=vocabulary_front_end:local` for the local stack). `make publish` (CI only) tags and pushes it.
 - `make update_version`: writes the gitignored `src/version.ts`. The npm scripts `start`, `build`, `test` and `lint` do it automatically (`scripts/update-version.js`), so plain `ng` runs via npm work.
 
 `.dependency-cruiser.js` mirrors the "Dependency rules" table of `ARCHITECTURE.md` 1:1 and changes only together with it. The table is an allow-list (dependency-cruiser `allowed` rules, severity error): an import of anything the table does not list for a component fails `make check`. Spec files (`*.spec.ts`) and `src/test.ts` are not checked.
@@ -19,11 +19,12 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 ## Layout (`src/app/`)
 
 - `quiz-service.service.ts` + `models.ts`: `QuizService`, the only client of the srv API (`/api/vocabulary/...`); also keeps the chosen word list in local storage.
-- `auth.service.ts` (`AuthService`, OAuth/OIDC login against Cognito via angular-oauth2-oidc and guest login, exposes `user$`; `GUEST_LOGIN` token for the environment's `guestLogin` flag), `auth.guard.service.ts` (`AuthGuard`), `http-interceptors/` (adds the access token or the guest token, ends the guest session on 401).
+- `auth.service.ts` (`AuthService`, OAuth/OIDC login against Cognito via angular-oauth2-oidc and guest login, exposes `user$`; `GUEST_LOGIN` token for the `guestLogin` flag of `config.json`), `auth.guard.service.ts` (`AuthGuard`), `http-interceptors/` (adds the access token or the guest token, ends the guest session on 401).
 - `word-list-choice/`: `WordListChoiceComponent`, lists shared and user word lists (route `''`).
 - `quiz/`: `QuizComponent`, runs a quiz round (route `quiz`); without a chosen word list it navigates to `''`.
 - `about/`: legacy `AboutComponent`; no contract, no new users.
-- `environments/`: `environment.ts` (default), `environment.develop.ts`, `environment.prod.ts` (OAuth settings, build type, `guestLogin`: true only in `environment.ts`).
+- `app-config.ts`: reads and checks `config.json` (runtime configuration: Cognito settings, `guestLogin`; key table in `ARCHITECTURE.md`) with `fetch` and provides it as `APP_CONFIG`. `startApp()` in `app.module.ts` (called by `src/main.ts`) bootstraps the app only with a valid file, otherwise it shows an error.
+- `src/dev-server/config.json`: the `config.json` of `ng serve` only (not in the image; the deployed and local-stack files live in vocabulary-config).
 
 ## Conventions
 
@@ -33,4 +34,4 @@ Browser for the tests: `$CHROME_BIN` if set, else the first of chromium, chromiu
 
 ## Image and TLS
 
-nginx serves plain HTTP on port 80 by default (`docker/nginx.conf`). If `nginx-selfsigned.crt` and `.key` are mounted into `/httpscertificate`, `docker/40-select-nginx-conf.sh` switches to `docker/nginx-tls.conf` (TLS on 443). The key pair is gitignored (`httpscertificate/`) and not copied into the image (`.dockerignore`); `vocabulary-config/deploy.sh` mounts it in production.
+nginx serves plain HTTP on port 80 by default (`docker/nginx.conf`). `/config.json` is served with `Cache-Control: no-cache` and is a real 404 when not mounted. If `nginx-selfsigned.crt` and `.key` are mounted into `/httpscertificate`, `docker/40-select-nginx-conf.sh` switches to `docker/nginx-tls.conf` (TLS on 443). The key pair is gitignored (`httpscertificate/`) and not copied into the image (`.dockerignore`); `vocabulary-config/deploy.sh` mounts it in production.

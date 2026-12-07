@@ -1,8 +1,8 @@
-import { Injectable, InjectionToken } from '@angular/core';
+import { Inject, Injectable, InjectionToken } from '@angular/core';
 
 import { BehaviorSubject } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { environment } from 'src/environments/environment';
+import { APP_CONFIG, AppConfig } from './app-config';
 import { QuizService } from './quiz-service.service';
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 
@@ -16,7 +16,7 @@ export const GUEST_TOKEN_KEY = 'guestToken';
 
 const GUEST: User = { username: 'guest', isGuest: true };
 
-/** The environment's `guestLogin` flag: whether the guest-login button is offered. */
+/** The `guestLogin` flag of `config.json`: whether the guest-login button is offered. */
 export const GUEST_LOGIN = new InjectionToken<boolean>('GUEST_LOGIN');
 
 @Injectable({
@@ -24,34 +24,33 @@ export const GUEST_LOGIN = new InjectionToken<boolean>('GUEST_LOGIN');
 })
 export class AuthService {
 
-  constructor(private oauthService: OAuthService, private quizService: QuizService) {
+  constructor(private oauthService: OAuthService, private quizService: QuizService, @Inject(APP_CONFIG) config: AppConfig) {
     this.user$ = new BehaviorSubject(null);
+    this.authCodeFlowConfig = {
+      // Url of the Identity Provider
+      issuer: config.oauthIssuer,
+
+      // URL of the SPA to redirect the user to after login
+      redirectUri: config.oauthRedirectUri,
+
+      // The SPA's id. The SPA is registerd with this id at the auth-server
+      clientId: config.oauthClientId,
+
+      // Authorization code flow with PKCE; the app client has no secret. Without
+      // useSilentRefresh the library refreshes with the refresh token, which
+      // Cognito issues automatically (requesting offline_access would be rejected).
+      responseType: 'code',
+      scope: 'openid profile',
+
+      showDebugInformation: config.oauthShowDebugInformation,
+
+      strictDiscoveryDocumentValidation: false,
+    };
   }
 
   public user$: BehaviorSubject<User>;
 
-  authCodeFlowConfig: AuthConfig = {
-    // Url of the Identity Provider
-    issuer: environment.oauthIssuer,
-
-    // URL of the SPA to redirect the user to after login
-    redirectUri: environment.oauthRedirectUri,
-
-    // The SPA's id. The SPA is registerd with this id at the auth-server
-    // clientId: 'server.code',
-    clientId: environment.oauthClientId,
-
-    // Authorization code flow with PKCE; the app client has no secret. Without
-    // useSilentRefresh the library refreshes with the refresh token, which
-    // Cognito issues automatically (requesting offline_access would be rejected).
-    responseType: 'code',
-    scope: 'openid profile',
-
-    showDebugInformation: environment.oauthShowDebugInformation,
-
-    strictDiscoveryDocumentValidation: false,
-
-  };
+  authCodeFlowConfig: AuthConfig;
 
   public init(): void {
     this.oauthService.configure(this.authCodeFlowConfig);

@@ -11,10 +11,9 @@ RUN npm ci
 
 COPY . .
 
-ARG CONFIGURATION=production
+# One build for every environment; each provides its config.json at run time.
 # npm run build also generates src/version.ts
-# An empty CONFIGURATION builds the default configuration (environment.ts)
-RUN npm run build -- ${CONFIGURATION:+--configuration $CONFIGURATION}
+RUN npm run build -- --configuration production
 
 # Stage 2
 FROM nginx:1.21-alpine

@@ -36,6 +36,8 @@ describe('config contract', () => {
   let configure: jasmine.Spy;
   let discovery: jasmine.Spy;
   let started: NgModuleRef<AppModule> | null;
+  // Elements other specs left in the document (Karma runs with destroyAfterEach: false); they aren't this page's.
+  let leftovers: Set<Element>;
 
   function setUpPage(): void {
     base = document.createElement('base');
@@ -46,6 +48,7 @@ describe('config contract', () => {
     fetched = [];
     xhrOpened = [];
     started = null;
+    leftovers = new Set(Array.from(document.querySelectorAll('[data-testid]')));
   }
 
   function tearDownPage(): void {
@@ -59,7 +62,8 @@ describe('config contract', () => {
   }
 
   function byTestId(id: string): HTMLElement | null {
-    return document.querySelector(`[data-testid="${id}"]`);
+    const elements = Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
+    return elements.find(element => !leftovers.has(element)) ?? null;
   }
 
   // The requests the app made besides reading config.json.
