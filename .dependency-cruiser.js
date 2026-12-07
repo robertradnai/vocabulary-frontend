@@ -4,8 +4,7 @@
  * This file mirrors the "Dependency rules" table of ARCHITECTURE.md 1:1 and
  * changes only together with that table. The table is an allow-list: every
  * dependency of application code must match one of the `allowed` rules below
- * (one per component row); anything else is an error. Component rows with
- * nothing allowed (environments) have no rule, so any import from them fails.
+ * (one per component row); anything else is an error.
  * legacy is listed in no row's "Allowed internal", so nothing may use it.
  *
  * Not covered, as the table says: spec files (*.spec.ts, including
@@ -22,7 +21,7 @@
  *   word-list-choice  src/app/word-list-choice/
  *   quiz              src/app/quiz/
  *   legacy            src/app/about/
- *   environments      src/environments/*.ts
+ *   config            src/app/app-config.ts
  *
  * Technical notes, no allowances beyond the table are needed:
  * - Imports of other packages' internals resolve to node_modules/<pkg>/...;
@@ -43,7 +42,7 @@ const SHELL =
 const WORD_LIST_CHOICE = '^src/app/word-list-choice/';
 const QUIZ = '^src/app/quiz/';
 const LEGACY = '^src/app/about/';
-const ENVIRONMENTS = '^src/environments/[^/]*\\.ts$';
+const CONFIG = '^src/app/app-config\\.ts$';
 
 // Packages.
 const CORE = pkg('@angular/core');
@@ -74,7 +73,7 @@ module.exports = {
     {
       comment: 'auth',
       from: { path: AUTH },
-      to: { path: any(AUTH, ENVIRONMENTS, API_CLIENT, CORE, ROUTER, OAUTH, RXJS) },
+      to: { path: any(AUTH, CONFIG, API_CLIENT, CORE, ROUTER, OAUTH, RXJS) },
     },
     {
       comment: 'auth-http-interceptors',
@@ -92,7 +91,7 @@ module.exports = {
           AUTH,
           WORD_LIST_CHOICE,
           QUIZ,
-          ENVIRONMENTS,
+          CONFIG,
           CORE,
           ROUTER,
           pkg('@angular/platform-browser'),
@@ -111,7 +110,7 @@ module.exports = {
     allow('word-list-choice', WORD_LIST_CHOICE, [API_CLIENT, AUTH], [CORE, ROUTER]),
     allow('quiz', QUIZ, [API_CLIENT], [CORE, ROUTER]),
     allow('legacy', LEGACY, [], [CORE]),
-    // environments: nothing allowed, hence no rule.
+    allow('config', CONFIG, [], [CORE]),
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

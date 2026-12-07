@@ -1,5 +1,5 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule } from '@angular/core';
+import { NgModule, NgModuleRef } from '@angular/core';
 import { HttpClientModule } from '@angular/common/http';
 
 
@@ -35,3 +35,12 @@ import { environment } from 'src/environments/environment';
   bootstrap: [AppComponent]
 })
 export class AppModule { }
+
+/**
+ * Starts the app (called by `src/main.ts`): reads `config.json` through config and, if it is valid,
+ * bootstraps `AppModule` with its values; otherwise shows the error of FE-CFG-3 and starts nothing.
+ * Resolves with the started module, or `null` when the configuration is invalid.
+ */
+export function startApp(): Promise<NgModuleRef<AppModule> | null> {
+  throw new Error('not implemented');
+}

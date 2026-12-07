@@ -3,9 +3,6 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AppComponent } from './app.component';
 import { AuthService, GUEST_LOGIN, User } from './auth.service';
-import { environment as defaultEnvironment } from '../environments/environment';
-import { environment as developEnvironment } from '../environments/environment.develop';
-import { environment as prodEnvironment } from '../environments/environment.prod';
 
 describe('shell contract', () => {
   let authService: jasmine.SpyObj<AuthService>;
@@ -91,13 +88,4 @@ describe('shell contract', () => {
       logout.click();
       expect(authService.logout).toHaveBeenCalledTimes(1);
     });
-
-  it('FE-APP-4: guestLogin is true only in environment.ts, false in environment.develop.ts and environment.prod.ts', () => {
-    // Read by key, so a missing field fails the test instead of the compilation.
-    const guestLogin = (env: object): unknown => (env as { [key: string]: unknown }).guestLogin;
-
-    expect(guestLogin(defaultEnvironment)).toBe(true, 'environment.ts');
-    expect(guestLogin(developEnvironment)).toBe(false, 'environment.develop.ts');
-    expect(guestLogin(prodEnvironment)).toBe(false, 'environment.prod.ts');
-  });
 });

@@ -14,18 +14,16 @@ flashcards and multiple-choice questions.
   "Interfaces to other repos".
   **AWS Cognito** for login (OAuth authorization code flow with PKCE and
   refresh tokens, no client secret, with `angular-oauth2-oidc`).
-  In the default configuration (`ng serve`, local stack) also a guest login
-  through the server (`/auth/register-guest`); the publicly deployed
-  `development` and `production` builds don't offer it (Q78).
+  Where `config.json` says `guestLogin: true` (`ng serve`, local stack)
+  also a guest login through the server (`/auth/register-guest`); the
+  deployed configurations don't offer it (Q78).
 - Used by: the learner's browser. In production it is served by nginx from
   the Docker image (vocabulary-config deploys it).
-- Build configurations: default (`environment.ts`, development Cognito
-  pool, redirect to the local address),
-  `production` and `development` (`environment.prod.ts`,
-  `environment.develop.ts`), each with its Cognito issuer, client id and
-  redirect URI, and the flag `guestLogin` (on only in the default
-  configuration; off in `development` and `production`, Q78). Components
-  read the flag through an Angular injection token, so tests can set it.
+- One image for all environments: nothing environment-specific is built
+  in. The app reads its runtime configuration (`config.json`, see
+  "Interfaces") once per page load, before it starts; each environment
+  provides its own file (Q110–Q118). Components read the `guestLogin` flag
+  through an Angular injection token, so tests can set it.
 
 ## Components
 
@@ -34,6 +32,7 @@ flashcards and multiple-choice questions.
 | api-client | `src/app/quiz-service.service.ts`, `src/app/models.ts` | The only code that talks to the server; remembers the chosen word list |
 | auth | `src/app/auth.service.ts`, `src/app/auth.guard.service.ts`, `src/app/http-interceptors/` | Login and logout with Cognito, guest login, the current user, attaching the token to server calls, guarding the quiz page |
 | shell | `src/app/app.component.*`, `src/app/app-routing.module.ts`, `src/app/app.module.ts` | Page frame with login/logout, routes |
+| config | `src/app/app-config.ts` | Read and check `config.json`; hand its values to auth and shell |
 | word-list-choice | `src/app/word-list-choice/` | Start page: shows the user's and the shared word lists; choosing one opens the quiz |
 | quiz | `src/app/quiz/` | One quiz round after another for the chosen list |
 | legacy | `src/app/about/` | Not routed; no contract |
@@ -44,18 +43,21 @@ anything not listed is forbidden; test files `*.spec.ts` are not covered):
 | Component | Allowed internal | Allowed external |
 |---|---|---|
 | api-client | — | `@angular/core`, `@angular/common/http`, `rxjs` |
-| auth | environments, api-client | `@angular/core`, `@angular/router`, `@angular/common/http` (interceptors: registration and its own interceptor for the guest token and 401 handling), `angular-oauth2-oidc`, `rxjs` |
-| shell | auth, word-list-choice, quiz, environments | `@angular/core`, `@angular/router`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/common/http` (module registration in `app.module.ts` only), `angular-oauth2-oidc`, `zone.js` |
+| auth | config, api-client | `@angular/core`, `@angular/router`, `@angular/common/http` (interceptors: registration and its own interceptor for the guest token and 401 handling), `angular-oauth2-oidc`, `rxjs` |
+| shell | auth, word-list-choice, quiz, config | `@angular/core`, `@angular/router`, `@angular/platform-browser`, `@angular/platform-browser-dynamic`, `@angular/common/http` (module registration in `app.module.ts` only), `angular-oauth2-oidc`, `zone.js` |
 | word-list-choice | api-client, auth | `@angular/core`, `@angular/router` |
 | quiz | api-client | `@angular/core`, `@angular/router` |
 | legacy | — | `@angular/core` |
-| environments | — | — |
+| config | — | `@angular/core` |
 
 Browser APIs such as `localStorage` aren't imports and aren't listed; only
 api-client (`chosenWordList`) and auth (`guestToken`) use `localStorage`.
 Shell also covers `src/main.ts`,
-`src/polyfills.ts` and the generated `src/version.ts`; environments are
-`src/environments/*.ts`. No row lists legacy, so nothing may use it.
+`src/polyfills.ts` and the generated `src/version.ts`; `src/main.ts`
+starts the app only after config has read a valid `config.json`, and
+otherwise shows the error of FE-CFG-3. config reads the file with the
+browser's `fetch`, before the app and its HTTP interceptors exist. No row
+lists legacy, so nothing may use it.
 
 ## Interfaces
 
@@ -82,6 +84,21 @@ word list as JSON (the server's user-list shape); it survives a reload of the
 quiz page. `localStorage["guestToken"]` holds the guest token; it is removed
 when a guest request gets 401, when the guest logs out, and when a Cognito
 login completes.
+
+**Runtime configuration** (`config.json`, next to `index.html`, i.e.
+relative to the base href; provided per environment by vocabulary-config,
+for `ng serve` by this repository; the image contains none, Q110, Q116):
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `oauthIssuer` | non-empty string | yes | Cognito issuer URL (user pool) |
+| `oauthClientId` | non-empty string | yes | Cognito app client id |
+| `guestLogin` | boolean | yes | whether the guest-login button is offered |
+| `oauthRedirectUri` | string | no | where Cognito returns after login; default: the page's origin (`window.location.origin`, e.g. `http://localhost:4200`) |
+| `oauthShowDebugInformation` | boolean | no | debug output of the login library; default `false` |
+
+Other keys are ignored. A file that is missing, isn't JSON, lacks a
+required key or has a key of the wrong type is invalid (FE-CFG-3).
 
 ## api-client
 
@@ -114,6 +131,14 @@ login completes.
 | FE-AUTH-12 | — | the auth service configures the login library | the configuration passed to it has `responseType: 'code'`, no client secret and `useSilentRefresh` not set (so the library refreshes with the refresh token, using PKCE), and `setupAutomaticSilentRefresh()` is called |
 | FE-AUTH-13 | the user `alice` is logged in with Cognito | the login library emits a `token_refresh_error` event | the Cognito tokens are dropped (the library's logout without redirect); the current user becomes `null` |
 
+## config
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| FE-CFG-1 | `config.json` = `{"oauthIssuer": "https://issuer.example", "oauthClientId": "c1", "oauthRedirectUri": "https://host.example/vocabulary/", "guestLogin": false}` | the app starts | the login library is configured with issuer `https://issuer.example`, client id `c1` and redirect URI `https://host.example/vocabulary/`; the page shows the login button and no guest-login button |
+| FE-CFG-2 | `config.json` = `{"oauthIssuer": "https://issuer.example", "oauthClientId": "c1", "guestLogin": true}` | the app starts | the login library's redirect URI is `window.location.origin`; the page shows the guest-login button |
+| FE-CFG-3 | `config.json` missing (404), not JSON, without `oauthIssuer`, `oauthClientId` or `guestLogin`, or with a key of the wrong type (e.g. `"guestLogin": "false"`) | the app starts | an element with role `alert` is shown; no login button and no guest-login button; no request to the server (`/api/…`) and none to Cognito (not even the discovery document) (Q110) |
+
 ## shell
 
 | ID | Given | When | Then |
@@ -121,7 +146,7 @@ login completes.
 | FE-APP-1 | no user | the page is shown | a login button; clicking it starts the Cognito login. With the `guestLogin` flag on also a guest-login button, which starts a guest login; with the flag off no guest-login button |
 | FE-APP-2 | user `alice` (Cognito) | the page is shown | a greeting with the name `alice` and a logout button, which logs out; no guest-login button |
 | FE-APP-3 | the current user is `{username: "guest", isGuest: true}` | the page is shown | a greeting for a guest that doesn't show the guest's id, a logout button that ends the guest session, and the login button for Cognito; no guest-login button |
-| FE-APP-4 | the build configurations | `environment.ts`, `environment.develop.ts` and `environment.prod.ts` are read | `guestLogin` is `true` only in `environment.ts`; `false` in the other two |
+
 
 ## word-list-choice
 
@@ -164,11 +189,11 @@ None.
 - No texts are part of the contract: rows name elements by role and check
   data (names, progress); agents keep or choose texts, and a text change the
   user asks for is an internal change (Q74, replaces Q41).
-- A guest is a logged-in user. The guest-login button exists only in the
-  default configuration (`ng serve`, local stack), never in the deployed
-  `development` and `production` builds; the guest token is kept in
+- A guest is a logged-in user. The guest-login button exists only where
+  `config.json` says `guestLogin: true` (`ng serve`, local stack), never
+  in the deployed configurations (SYS-CFG-1); the guest token is kept in
   `localStorage` by auth; a Cognito login replaces it (Q59, Q61, Q62, Q78,
-  approved 2026-11-30).
+  approved 2026-11-30; Q112, 2026-12-07).
 - The server's paths are resource-style (`/user-lists/<id>/quiz`, …; Q88–Q90,
   approved 2026-12-05); the front end no longer sends `wordPickStrategy`.
 - Dependency rules are allow-lists ("Allowed internal", "Allowed external"):
@@ -176,6 +201,10 @@ None.
 - Login uses the authorization code flow with PKCE instead of the implicit
   flow; it uses new Cognito app clients without a client secret, because
   an existing client's secret can't be removed (Q52 revised, 2026-12-04).
-- No local Cognito user pool: local tests use guest login; the default
-  build logs in against the development pool, whose app client also
+- No local Cognito user pool: local tests use guest login; `ng serve`
+  logs in against the development pool, whose app client also
   accepts `http://localhost:4200` as redirect (Q84, 2026-12-04).
+- One image for all environments: the Cognito settings and `guestLogin`
+  come from `config.json` at runtime, not from build configurations; a
+  missing or invalid file stops the app with an error instead of falling
+  back to defaults (Q110–Q118, approved 2026-12-07).
