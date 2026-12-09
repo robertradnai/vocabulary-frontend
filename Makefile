@@ -4,9 +4,10 @@
 SHELL := /bin/bash
 
 # Node version comes from .nvmrc. Loaded through nvm when it exists
-# (locally); CI sets Node up itself (actions/setup-node).
+# (locally); CI sets Node up itself (actions/setup-node), and the GitHub
+# runner's preinstalled nvm doesn't know that Node, so CI skips nvm.
 NVM_DIR ?= $(HOME)/.nvm
-NODE_ENV_CMD = if [ -s "$(NVM_DIR)/nvm.sh" ]; then . "$(NVM_DIR)/nvm.sh" && nvm use >/dev/null; fi
+NODE_ENV_CMD = if [ -z "$$CI" ] && [ -s "$(NVM_DIR)/nvm.sh" ]; then . "$(NVM_DIR)/nvm.sh" && nvm use >/dev/null; fi
 NODE = $(NODE_ENV_CMD) &&
 
 # Browser for the headless Karma run: first one found, unless CHROME_BIN is set.

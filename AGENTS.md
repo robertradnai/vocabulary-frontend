@@ -4,7 +4,7 @@ Angular 21 single-page app (served by nginx in production) for the vocabulary qu
 
 ## Commands
 
-All targets load nvm themselves (Node from `.nvmrc`, 22; Angular 21 needs Node 20.19+ or 22.12+; the Docker image uses the same version, `make build` passes it as build arg `NODE_VERSION`); `node` is not on PATH in non-interactive shells.
+All targets load nvm themselves (Node from `.nvmrc`, 22; Angular 21 needs Node 20.19+ or 22.12+; the Docker image uses the same version, `make build` passes it as build arg `NODE_VERSION`); `node` is not on PATH in non-interactive shells. On CI (`CI` set) they skip nvm and use the Node of `actions/setup-node`.
 
 - `make setup`: `npm ci`.
 - `make check`: ESLint 8 (`ng lint`, angular-eslint 21, typescript-eslint 7, `.eslintrc.json`), contract coverage check, dependency rules (`npm run depcheck`, dependency-cruiser, `.dependency-cruiser.js`), headless Karma unit tests (`ChromeHeadlessNoSandbox`, single run), production build. Exit code 0 = pass.
