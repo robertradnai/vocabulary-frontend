@@ -191,9 +191,10 @@ None.
   user asks for is an internal change (Q74, replaces Q41).
 - A guest is a logged-in user. The guest-login button exists only where
   `config.json` says `guestLogin: true` (`ng serve`, local stack), never
-  in the deployed configurations (SYS-CFG-1); the guest token is kept in
+  in the deployed configurations (`vocabulary-config/environments/dev/`
+  and `prod/`, `web-config.json`); the guest token is kept in
   `localStorage` by auth; a Cognito login replaces it (Q59, Q61, Q62, Q78,
-  approved 2026-11-30; Q112, 2026-12-07).
+  approved 2026-11-30; Q112, 2026-12-07; Q150, 2026-12-09).
 - The server's paths are resource-style (`/user-lists/<id>/quiz`, …; Q88–Q90,
   approved 2026-12-05); the front end no longer sends `wordPickStrategy`.
 - Dependency rules are allow-lists ("Allowed internal", "Allowed external"):
