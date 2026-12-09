@@ -52,8 +52,8 @@ anything not listed is forbidden; test files `*.spec.ts` are not covered):
 
 Browser APIs such as `localStorage` aren't imports and aren't listed; only
 api-client (`chosenWordList`) and auth (`guestToken`) use `localStorage`.
-Shell also covers `src/main.ts`,
-`src/polyfills.ts` and the generated `src/version.ts`; `src/main.ts`
+Shell also covers `src/main.ts` and
+`src/polyfills.ts`; `src/main.ts`
 starts the app only after config has read a valid `config.json`, and
 otherwise shows the error of FE-CFG-3. config reads the file with the
 browser's `fetch`, before the app and its HTTP interceptors exist. No row
