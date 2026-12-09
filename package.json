@@ -3,14 +3,9 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "update-version": "node scripts/update-version.js",
-    "prestart": "npm run update-version",
     "start": "ng serve",
-    "prebuild": "npm run update-version",
     "build": "ng build",
-    "pretest": "npm run update-version",
     "test": "ng test",
-    "prelint": "npm run update-version",
     "lint": "ng lint",
     "depcheck": "depcruise --config .dependency-cruiser.js src"
   },

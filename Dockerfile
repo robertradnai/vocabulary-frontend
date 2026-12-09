@@ -12,7 +12,6 @@ RUN npm ci
 COPY . .
 
 # One build for every environment; each provides its config.json at run time.
-# npm run build also generates src/version.ts
 RUN npm run build -- --configuration production
 
 # Stage 2

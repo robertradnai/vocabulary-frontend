@@ -1,4 +1,4 @@
-# .env is optional; it may override FRONT_END_VERSION, DOCKER_REPOSITORY, ...
+# .env is optional; it may override IMAGE, CHROME_BIN, ...
 -include .env
 
 SHELL := /bin/bash
@@ -14,10 +14,8 @@ CHROME_BIN ?= $(shell for b in chromium chromium-browser google-chrome google-ch
 export CHROME_BIN
 
 IMAGE ?= vocabulary_front_end
-FRONT_END_VERSION ?= 0.1.0-SNAPSHOT
-export FRONT_END_VERSION
 
-.PHONY: default setup check run build run_container publish update_version clean
+.PHONY: default setup check run build run_container clean
 default: run
 
 setup: node_modules/.package-lock.json
@@ -36,19 +34,12 @@ check: setup
 run: setup
 	$(NODE) npm start
 
-update_version:
-	$(NODE) npm run update-version
-
-build: update_version
+build:
 	docker build -t $(IMAGE) --build-arg NODE_VERSION=$$(cat .nvmrc) .
 
 run_container: build
 	docker network create -d bridge vocabulary || :
 	docker run --rm --network="vocabulary" -it -p 4200:80 -p 4201:443 vocabulary_front_end
 
-publish:
-	sudo docker tag $(IMAGE) robertradnai/vocabulary_front_end:${FRONT_END_VERSION}
-	sudo docker push robertradnai/vocabulary_front_end:${FRONT_END_VERSION}
-
 clean:
-	rm -rf node_modules dist coverage src/version.ts
+	rm -rf node_modules dist coverage

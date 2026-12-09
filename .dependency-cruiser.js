@@ -16,8 +16,7 @@
  *   auth              src/app/auth.service.ts, src/app/auth.guard.service.ts,
  *                     src/app/http-interceptors/
  *   shell             src/app/app.component.*, src/app/app-routing.module.ts,
- *                     src/app/app.module.ts, src/main.ts, src/polyfills.ts,
- *                     src/version.ts
+ *                     src/app/app.module.ts, src/main.ts, src/polyfills.ts
  *   word-list-choice  src/app/word-list-choice/
  *   quiz              src/app/quiz/
  *   legacy            src/app/about/
@@ -38,7 +37,7 @@ const pkg = (name) => '^node_modules/' + name + '/';
 const API_CLIENT = '^src/app/(quiz-service\\.service|models)\\.ts$';
 const AUTH = '^src/app/(auth\\.service|auth\\.guard\\.service)\\.ts$|^src/app/http-interceptors/';
 const SHELL =
-  '^src/app/(app\\.component\\.[^/]*|app-routing\\.module\\.ts|app\\.module\\.ts)$|^src/(main|polyfills|version)\\.ts$';
+  '^src/app/(app\\.component\\.[^/]*|app-routing\\.module\\.ts|app\\.module\\.ts)$|^src/(main|polyfills)\\.ts$';
 const WORD_LIST_CHOICE = '^src/app/word-list-choice/';
 const QUIZ = '^src/app/quiz/';
 const LEGACY = '^src/app/about/';

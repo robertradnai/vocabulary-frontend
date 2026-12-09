@@ -1,0 +1,71 @@
+# Checks every push and pull request; pushes to develop and main then publish
+# the image (vocabulary-config/ARCHITECTURE.md, "Docker images").
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: check (lint, contract coverage, dependency rules, unit tests, production build)
+        run: |
+          make setup
+          make check
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    # Runs of one branch publish one after the other, in push order.
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      # Checks of quick pushes run in parallel and old runs can be re-run, so only
+      # the branch's newest commit may move snapshot-<branch>; every build gets sha-<commit>.
+      - name: Is this commit still the branch head?
+        id: head
+        run: |
+          head=$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then latest=true; else latest=false; fi
+          echo "branch head $head, this build $GITHUB_SHA, latest=$latest"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: build Docker image
+        # One image for every branch; each environment mounts its config.json.
+        run: make build
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: robertradnai/vocabulary_front_end
+          flavor: latest=false
+          tags: |
+            type=sha
+            type=raw,value=snapshot-${{ github.ref_name }},enable=${{ steps.head.outputs.latest }}
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: tag and push Docker image
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          for tag in $TAGS; do
+            docker tag vocabulary_front_end "$tag"
+            docker push "$tag"
+          done
