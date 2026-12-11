@@ -29,17 +29,10 @@
             "scripts": []
           },
           "configurations": {
-            "main": {
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.prod.ts"
-                }
-              ],
+            "production": {
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "extractCss": true,
               "namedChunks": false,
               "extractLicenses": true,
               "vendorChunk": false,
@@ -57,32 +50,46 @@
                 }
               ]
             },
-            "develop": {
-              "fileReplacements": [
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true,
+              "vendorChunk": true,
+              "buildOptimizer": false,
+              "assets": [
+                "src/favicon.ico",
+                "src/assets",
                 {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.develop.ts"
+                  "glob": "config.json",
+                  "input": "src/dev-server",
+                  "output": "/"
                 }
               ]
             }
-          }
+          },
+          "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "vocabulary-front-end:build",
+            "buildTarget": "vocabulary-front-end:build",
             "proxyConfig": "src/proxy.conf.json"
           },
           "configurations": {
             "production": {
-              "browserTarget": "vocabulary-front-end:build:production"
+              "buildTarget": "vocabulary-front-end:build:production"
+            },
+            "development": {
+              "buildTarget": "vocabulary-front-end:build:development"
             }
-          }
+          },
+          "defaultConfiguration": "development"
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "vocabulary-front-end:build"
+            "buildTarget": "vocabulary-front-end:build"
           }
         },
         "test": {
@@ -103,35 +110,29 @@
           }
         },
         "lint": {
-          "builder": "@angular-devkit/build-angular:tslint",
+          "builder": "@angular-eslint/builder:lint",
           "options": {
-            "tsConfig": [
-              "tsconfig.app.json",
-              "tsconfig.spec.json",
-              "e2e/tsconfig.json"
-            ],
-            "exclude": [
-              "**/node_modules/**"
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
             ]
-          }
-        },
-        "e2e": {
-          "builder": "@angular-devkit/build-angular:protractor",
-          "options": {
-            "protractorConfig": "e2e/protractor.conf.js",
-            "devServerTarget": "vocabulary-front-end:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "vocabulary-front-end:serve:production"
-            }
           }
         }
       }
     }
   },
-  "defaultProject": "vocabulary-front-end",
   "cli": {
-    "analytics": "3d8e83bf-ab84-45e8-bca9-7060a0f3ed3a"
+    "analytics": "3d8e83bf-ab84-45e8-bca9-7060a0f3ed3a",
+    "schematicCollections": [
+      "@angular-eslint/schematics"
+    ]
+  },
+  "schematics": {
+    "@angular-eslint/schematics:application": {
+      "setParserOptionsProject": true
+    },
+    "@angular-eslint/schematics:library": {
+      "setParserOptionsProject": true
+    }
   }
 }

@@ -1,81 +1,112 @@
-import { Injectable, OnInit } from '@angular/core';
+import { Inject, Injectable, InjectionToken } from '@angular/core';
 
-import {HttpClient} from '@angular/common/http';
-import {BehaviorSubject, Observable, Subject, throwError } from 'rxjs'
-import { tap, shareReplay } from 'rxjs/operators';
-import * as moment from "moment";
-import { environment } from 'src/environments/environment';
+import { BehaviorSubject } from 'rxjs';
+import { filter } from 'rxjs/operators';
+import { APP_CONFIG, AppConfig } from './app-config';
+import { QuizService } from './quiz-service.service';
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 
 export interface User {
   username: string;
+  isGuest?: boolean;
 }
+
+/** `localStorage` key of the guest token. */
+export const GUEST_TOKEN_KEY = 'guestToken';
+
+const GUEST: User = { username: 'guest', isGuest: true };
+
+/** The `guestLogin` flag of `config.json`: whether the guest-login button is offered. */
+export const GUEST_LOGIN = new InjectionToken<boolean>('GUEST_LOGIN');
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
-  constructor(private oauthService: OAuthService) {
+  constructor(private oauthService: OAuthService, private quizService: QuizService, @Inject(APP_CONFIG) config: AppConfig) {
     this.user$ = new BehaviorSubject(null);
+    this.authCodeFlowConfig = {
+      // Url of the Identity Provider
+      issuer: config.oauthIssuer,
+
+      // URL of the SPA to redirect the user to after login
+      redirectUri: config.oauthRedirectUri,
+
+      // The SPA's id. The SPA is registerd with this id at the auth-server
+      clientId: config.oauthClientId,
+
+      // Authorization code flow with PKCE; the app client has no secret. Without
+      // useSilentRefresh the library refreshes with the refresh token, which
+      // Cognito issues automatically (requesting offline_access would be rejected).
+      responseType: 'code',
+      scope: 'openid profile',
+
+      showDebugInformation: config.oauthShowDebugInformation,
+
+      strictDiscoveryDocumentValidation: false,
+    };
   }
 
   public user$: BehaviorSubject<User>;
 
-  public init() {
+  authCodeFlowConfig: AuthConfig;
+
+  public init(): void {
     this.oauthService.configure(this.authCodeFlowConfig);
-    console.log("init - starting login")
-    this.oauthService.loadDiscoveryDocumentAndTryLogin().then((isLoginSuccessful) => {
-      var claims = this.oauthService.getIdentityClaims();
-      console.log("init - login finished with claims "+JSON.stringify(claims))
-      if (!claims) {
-        console.warn("Logging in was not successful!")
+    this.oauthService.setupAutomaticSilentRefresh();
+    this.oauthService.events.pipe(filter(event => event.type === 'token_refresh_error')).subscribe(() => {
+      // The refresh token is no longer valid: drop the tokens, no redirect (Cognito has no end_session_endpoint).
+      if (this.user$.value && !this.user$.value.isGuest) {
+        this.oauthService.logOut(true);
+        this.user$.next(null);
       }
-      else {
-        const user: User = {username: claims["cognito:username"]};
-        this.user$.next(user);
-      } 
+    });
+    console.log('init - starting login');
+    this.oauthService.loadDiscoveryDocumentAndTryLogin().then(() => {
+      const claims = this.oauthService.getIdentityClaims();
+      console.log('init - login finished with claims ' + JSON.stringify(claims));
+      if (claims) {
+        // A Cognito login replaces a guest session.
+        localStorage.removeItem(GUEST_TOKEN_KEY);
+        this.user$.next({username: claims['cognito:username']});
+      } else {
+        console.warn('Logging in was not successful!');
+        this.restoreGuest();
+      }
+    }, error => {
+      // Without the Cognito discovery document (e.g. offline local stack) a stored guest token still works.
+      console.warn('Loading the discovery document failed: ' + JSON.stringify(error));
+      this.restoreGuest();
     });
   }
 
-  public login() {
-    this.oauthService.initLoginFlow();
-    //window.location.reload();
+  private restoreGuest(): void {
+    if (localStorage.getItem(GUEST_TOKEN_KEY) !== null) {
+      this.user$.next({...GUEST});
+    }
   }
 
-  public logout() {
+  public login(): void {
+    this.oauthService.initLoginFlow();
+    // window.location.reload();
+  }
+
+  public loginAsGuest(): void {
+    this.quizService.registerGuest().subscribe(token => {
+      localStorage.setItem(GUEST_TOKEN_KEY, token);
+      this.user$.next({...GUEST});
+    }, error => console.warn('Guest login failed: ' + JSON.stringify(error)));
+  }
+
+  public logout(): void {
+    if (this.user$.value?.isGuest) {
+      localStorage.removeItem(GUEST_TOKEN_KEY);
+      this.user$.next(null);
+      return;
+    }
     this.oauthService.logOut();
     window.location.reload();
   }
-
-  authCodeFlowConfig: AuthConfig = {
-    // Url of the Identity Provider
-    issuer: environment.oauthIssuer,
-  
-    // URL of the SPA to redirect the user to after login
-    redirectUri: environment.oauthRedirectUri,
-  
-    // The SPA's id. The SPA is registerd with this id at the auth-server
-    // clientId: 'server.code',
-    clientId: environment.oauthClientId,
-  
-    // Just needed if your auth server demands a secret. In general, this
-    // is a sign that the auth server is not configured with SPAs in mind
-    // and it might not enforce further best practices vital for security
-    // such applications.
-    //dummyClientSecret: 'secret',
-  
-    responseType: 'token',
-  
-    // set the scope for the permissions the client should request
-    // The first four are defined by OIDC.
-    // Important: Request offline_access to get a refresh token
-    // The api scope is a usecase specific one
-  
-    showDebugInformation: environment.oauthShowDebugInformation,
-  
-    strictDiscoveryDocumentValidation: false,
-  
-  };
 
 }

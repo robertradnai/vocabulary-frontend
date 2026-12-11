@@ -1,0 +1,15 @@
+dist/
+dist/**/*
+
+.angular/
+.angular/**/*
+
+node_modules/
+node_modules/**/*
+
+.idea/
+.idea/**/*
+
+httpscertificate/
+
+src/dev-server/

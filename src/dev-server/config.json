@@ -1,0 +1,6 @@
+{
+  "oauthIssuer": "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_qeZgk8OhE",
+  "oauthClientId": "6efqb7ohe8c27ebfc76gn6gcmh",
+  "guestLogin": true,
+  "oauthShowDebugInformation": true
+}

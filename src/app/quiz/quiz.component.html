@@ -1,10 +1,10 @@
 
 <p>{{chosenWordList.lang1}} (for {{chosenWordList.lang2}} speakers) / {{chosenWordList.wordListDisplayName}} &nbsp; 
-    <button (click)="goBack()">Back to list choice</button></p>
+    <button data-testid="back-button" (click)="goBack()">Back to list choice</button></p>
 
 <div [ngSwitch]="quizDialogState">
 
-    <div *ngSwitchCase="eQuizDialogState.Intro">
+    <div *ngSwitchCase="eQuizDialogState.Intro" data-testid="intro">
         <p>
             You'll see
         </p>
@@ -15,8 +15,8 @@
         </ul>
     </div>
 
-    <div *ngSwitchCase="eQuizDialogState.Summary">
-        <p>{{summaryText}}</p>
+    <div *ngSwitchCase="eQuizDialogState.Summary" data-testid="summary">
+        <p>You answered <span data-testid="correct-count">{{correctAnswerCount}}</span> out of the <span data-testid="question-count">{{allAnswerCount}}</span> questions correctly.</p>
         <p>Your learning progress on the whole list: {{learningProgress}}</p>
     </div>
 
@@ -29,11 +29,12 @@
         <ul class="options">
             <li [ngClass]="{'answered': isQuizChoiceButtonDisabled(), 'good-answer': isAnsweredAndCorrect(option), 'wrong-answer': isAnsweredAndWrong(option)}"
                 style="padding-left: 7pt; margin-left: 13pt;" 
+                data-testid="option"
                 *ngFor="let option of getCurrentQuizPackage().question.options" 
                 (click)="chooseOption(option)">{{option}}</li>
         </ul>
         <div style="height: 15pt; padding: 9pt 0;">
-            <p style="padding: 0; margin: 0;">{{resultText}}</p>
+            <p style="padding: 0; margin: 0;" [attr.data-testid]="questionIsAnswered ? (isAnswerCorrect ? 'answer-correct' : 'answer-wrong') : null">{{resultText}}</p>
         </div>
         
     </div>
@@ -54,7 +55,7 @@
 </div>
 
 <p>
-    <button (click)="onNextButtonClick()" [disabled]="isNextButtonDisabled()">{{nextButtonLabel}}</button>
+    <button data-testid="next-button" (click)="onNextButtonClick()" [disabled]="isNextButtonDisabled()">{{nextButtonLabel}}</button>
     &nbsp;&nbsp;
     <span *ngIf="isShowProgressHeader()">{{getBatchProgressLabel()}}</span>
 </p>

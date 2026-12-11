@@ -68,6 +68,10 @@ ul.quiz-directives li {
   padding: 0 0;
 }
 
+.login-row button {
+  margin-left: 12px;
+}
+
 .app-header ul {
 	display: flex;
 	align-items: center;

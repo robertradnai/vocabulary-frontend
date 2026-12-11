@@ -1,28 +1,27 @@
 <p>This application is being built to help you learn foreign words faster
-    by guiding you through flashcards and quizes in an adaptive manner.
-    You can already try it with the word lists below, and soon,
-    you'll be able to save your progress and edit your own word lists.
+    by guiding you through flashcards and quizzes in an adaptive manner,
+    which means, that those words will be asked more frequently that you 
+    didn't know during the quizzes.
 </p>
+
+<p>Made with love by <a href="https://www.linkedin.com/in/robert-radnai/">Robert Radnai</a>, 
+    a data scientist specialized in leveraging industrial IoT data.</p>
 
 <div *ngIf="user">  
     <b>My word lists:</b>
-    <ul class="quiz-options" >
-        <li *ngFor="let word_list of user_word_lists" (click)="chooseUserList(word_list)">[{{word_list.progress*100}}%] {{word_list.lang1}} (for {{word_list.lang2}} speakers) / {{word_list.wordListDisplayName}}</li>
+    <ul class="quiz-options" data-testid="own-lists">
+        <li data-testid="word-list" *ngFor="let wordList of userWordLists" (click)="chooseUserList(wordList)">[{{ (wordList.progress*100).toFixed(1) }}%] {{wordList.lang1}} (for {{wordList.lang2}} speakers) / {{wordList.wordListDisplayName}}</li>
     </ul>
     
     <b>Available word lists:</b>
-    <p>
-        Note that this is only a demo and you'll lose your progress 
-        if navigate away from the quiz. 
-    </p>
-    <ul class="quiz-options" >
-        <li *ngFor="let word_list of available_word_lists" (click)="chooseAvailableList(word_list)">{{word_list.lang1}} (for {{word_list.lang2}} speakers) / {{word_list.wordListDisplayName}}</li>
+    <ul class="quiz-options" data-testid="available-lists">
+        <li data-testid="word-list" *ngFor="let wordList of availableWordLists" (click)="chooseAvailableList(wordList)">{{wordList.lang1}} (for {{wordList.lang2}} speakers) / {{wordList.wordListDisplayName}}</li>
     </ul>
         
-    <p>You can <a href="/contact">subscribe</a> to occasional emails about the state of development 
-        or you can contact the developer <a href="/contact">here</a>.</p>
-    <p>Made with love by <a href="https://www.linkedin.com/in/robert-radnai/">Robert Radnai</a>, an aspiring backend developer and data scientist.</p>
+    <!--<p>You can <a href="/contact">subscribe</a> to occasional emails about the state of development 
+        or you can contact the developer <a href="/contact">here</a>.</p> -->
+    
 </div>
 <div *ngIf="!user">  
-<p>Log in to see the word lists. Currently, you need an invitation to test the demo app.</p>
+<p data-testid="login-hint">Log in to see the word lists. Currently, you need an invitation to test the demo app.</p>
 </div>
